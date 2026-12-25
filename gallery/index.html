@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>agent-canvas gallery</title>
+<style>
+  /* The page around the canvases. Not part of the renderer. */
+  :root { color-scheme: light dark; }
+  body { margin: 0; font: 16px/1.5 Georgia, "Times New Roman", serif; }
+  body[data-page="light"] { background: #f3f4f7; color: #1a2230; color-scheme: light; }
+  body[data-page="dark"] { background: #0d1117; color: #e7ebf2; color-scheme: dark; }
+  header { padding: 16px 20px; display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; border-bottom: 1px solid #8884; }
+  header h1 { font-size: 1.1rem; margin: 0; margin-right: auto; }
+  header select { font: inherit; margin-left: 4px; }
+  main { padding: 8px 20px 60px; max-width: 1100px; margin: 0 auto; }
+  main.stage { max-width: none; margin: 0; padding: 16px; }
+  h2 { margin: 40px 0 8px; font-size: 1.15rem; }
+  h3 { margin: 24px 0 8px; font-size: 0.95rem; font-weight: 600; opacity: 0.8; }
+  .entry { margin-bottom: 8px; }
+  agent-canvas { display: block; }
+  details { margin-top: 8px; font-size: 0.85rem; }
+  pre { white-space: pre-wrap; overflow-wrap: anywhere; background: #8881; padding: 12px; border-radius: 8px; font-size: 0.8rem; }
+  #log { font: 0.8rem ui-monospace, monospace; padding: 0 20px; opacity: 0.8; }
+</style>
+</head>
+<body data-page="light">
+<header>
+  <h1>agent-canvas gallery</h1>
+  <span id="controls"></span>
+</header>
+<p id="log"></p>
+<main></main>
+<script type="module" src="gallery.js"></script>
+</body>
+</html>
