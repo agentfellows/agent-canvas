@@ -1,0 +1,9 @@
+These four files are copied unchanged from the A2UI project
+(https://github.com/a2ui-project/a2ui, branch main, fetched 2026-12-25),
+for reference and for the trial's arm A. A2UI is licensed under the
+Apache License 2.0. Paths in that repository:
+
+  catalogs/basic/v1/catalog.json
+  catalogs/basic/v1/basic_catalog_implementation_guide.md
+  specification/v1_0/json/common_types.json
+  specification/v1_0/json/catalog_definition.json

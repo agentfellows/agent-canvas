@@ -1,0 +1,16 @@
+{
+  "name": "agent-canvas-catalog-trial",
+  "private": true,
+  "type": "module",
+  "description": "RFC 0001 step 1: does a catalog of result blocks beat A2UI's basic catalog?",
+  "scripts": {
+    "test": "node test.mjs",
+    "trial": "node run-trial.mjs",
+    "render": "node render-all.mjs",
+    "report": "node report.mjs"
+  },
+  "dependencies": {
+    "ajv": "^8.17.1",
+    "playwright-core": "^1.50.0"
+  }
+}
