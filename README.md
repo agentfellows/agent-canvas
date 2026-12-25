@@ -6,14 +6,58 @@ The agent never writes HTML, styles or scripts, only data in the catalog's block
 
 It speaks [A2UI](https://a2ui.org), the open protocol for agent-driven interfaces, and works with any agent: on its own, through an MCP server, or inside [AgentFellows](https://github.com/agentfellows/agentfellows).
 
-Nothing is built yet: the design is [RFC 0001](docs/rfcs/0001-agent-results-on-a-canvas.md).
+The design is [RFC 0001](docs/rfcs/0001-agent-results-on-a-canvas.md). It is partly built: the catalog, the renderer and the text form exist, and the agent kit, the MCP server and the AgentFellows integration do not yet.
 
-## What it will do first
+## What exists now
 
-- **A catalog of result blocks:** callouts, tags and highlights; tables, charts and key facts; steps, timelines, milestones and progress; decisions and confirmations, with the agent's recommendation.
-- **A renderer** as web components, with themes as CSS custom properties and layouts that follow their container.
-- **An agent kit:** a `show` tool with the catalog's schema, instructions that teach an agent when to use each block, and a check that sends a broken answer back once and otherwise shows it as text.
-- **Decisions that come back:** the person's choice returns to the agent as its next message.
+- **A catalog of fourteen result blocks:** callouts, tags and highlights; tables, charts and key facts; steps, timelines, milestones and progress; decisions and confirmations, with the agent's recommendation. It is JSON Schema in [`catalog/`](catalog), with instructions that teach an agent when to use each block.
+- **A renderer** in [`renderer/`](renderer): the `<agent-canvas>` web component, with plain ES modules, no build step and no run-time dependencies. It takes A2UI messages, draws the blocks as they arrive, and follows the width of its container (a timeline runs across a wide canvas and down a narrow one, a table becomes labelled cards in a chat pane). Three themes (`light`, `dark`, and `follow-page`, the default) are sets of `--canvas-*` CSS custom properties, listed in [`renderer/theme.js`](renderer/theme.js). Charts are drawn as SVG by the renderer itself.
+- **Decisions that come back:** a `Decision` or `Confirm` marks and preselects the recommended option, sends nothing until the person chooses, then raises a `canvas-action` event and shows the choice as settled.
+- **The text form:** `toText(messages)` gives any answer as Markdown, for logs, email and hosts without the renderer.
+- **A first piece of the kit:** `flatten` turns the nested answer an agent writes (`catalog/show.json`) into A2UI messages.
+- **A [gallery](gallery/index.html)** of every block and of real agent answers from the catalog trial, and a script that draws all of it in a real browser at 360 and 1,200 pixels in each theme, with [contact sheets](renderer/sheets).
+
+### Using the renderer
+
+```html
+<agent-canvas theme="follow-page"></agent-canvas>
+<script type="module">
+  import "./renderer/canvas.js"; // defines <agent-canvas>
+  import { flatten } from "./renderer/kit/flatten.js";
+  import { toText } from "./renderer/text.js";
+
+  const canvas = document.querySelector("agent-canvas");
+
+  // An answer in the nested form an agent writes, made into A2UI messages.
+  const messages = flatten({
+    blocks: [
+      { component: "Callout", tone: "warning", title: "Heads up", text: "The migration cannot be undone." },
+      {
+        component: "Decision",
+        question: "Which database should we use?",
+        options: [{ id: "pg", title: "Postgres" }, { id: "sqlite", title: "SQLite" }],
+        recommended: "pg",
+        why: "You already run it.",
+      },
+    ],
+  });
+  for (const message of messages) canvas.receive(message); // each message, as it arrives
+
+  canvas.addEventListener("canvas-action", (e) => console.log(e.detail));
+  // { name: "decide", surfaceId: "answer", sourceComponentId: "decision_1", context: { choice: "pg" } }
+
+  canvas.settle("decision_1", "pg"); // show a choice made earlier
+  console.log(toText(messages));     // the same answer as Markdown
+</script>
+```
+
+Browsers load ES modules only over http. To see the gallery, run `npm install` and `npm run gallery`, then open `http://localhost:4173/gallery/`. `npm run check` type-checks the code (TypeScript reads the JSDoc types), runs the tests and checks the catalog files are current; `npm run shots` is the browser check and rebuilds the contact sheets.
+
+### Still to come
+
+- **An agent kit:** a `show` tool with the catalog's schema, a check that sends a broken answer back once and otherwise shows it as text, and an MCP server (RFC 0001, step 3).
+- **Decisions that reach the agent:** the kit turning a choice into the agent's next message.
+- **AgentFellows integration** (step 4).
 
 ## Where it can grow
 
