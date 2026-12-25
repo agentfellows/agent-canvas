@@ -40,6 +40,20 @@ const done = new Set(
     : [],
 );
 
+/**
+ * A chat call that turns an API error into an empty reply. Ollama answers
+ * HTTP 500 when the model wrote a tool call it cannot parse; that is a failed
+ * answer, not a reason to stop the trial. A refused key still stops everything.
+ */
+async function safeChat(...callArgs) {
+  try {
+    return await chat(...callArgs);
+  } catch (error) {
+    if (/refused the key/.test(error.message)) throw error;
+    return { message: { content: "" }, usage: {}, seconds: 0, finish: "error", retries: 3, apiError: error.message };
+  }
+}
+
 /** Pulls the tool call's arguments out of a reply, or says why there are none. */
 function parseCall(message, tool) {
   const call = message.tool_calls?.[0];
@@ -61,6 +75,7 @@ function attemptRecord(reply, parsed, errors) {
     seconds: reply.seconds,
     finish: reply.finish,
     retries: reply.retries,
+    api_error: reply.apiError ?? null,
     raw: parsed.raw,
     errors,
   };
@@ -73,11 +88,12 @@ async function runTrial(arm, task, n) {
   ];
   const checkReply = (reply) => {
     const parsed = parseCall(reply.message, arm.tool);
+    if (reply.apiError) parsed.errors = [`the server could not read the tool call (${reply.apiError.slice(0, 160)}); call the tool again`];
     const errors = parsed.input ? arm.validate(parsed.input) : parsed.errors;
     return { parsed, errors };
   };
 
-  const reply1 = await chat(modelName, messages, arm);
+  const reply1 = await safeChat(modelName, messages, arm);
   const first = checkReply(reply1);
   const trial = {
     round, model: modelName, model_id: MODELS[modelName].id, arm: arm.id, task, try: n,
@@ -103,7 +119,7 @@ async function runTrial(arm, task, n) {
     } else {
       messages.push(assistant, { role: "user", content: text });
     }
-    const reply2 = await chat(modelName, messages, arm);
+    const reply2 = await safeChat(modelName, messages, arm);
     const second = checkReply(reply2);
     trial.attempts.push(attemptRecord(reply2, second.parsed, second.errors));
     trial.valid_after_repair = second.errors.length === 0;

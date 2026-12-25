@@ -55,6 +55,7 @@ th { background: var(--soft); font-size: .85em; } td.end, th.end { text-align: r
 .opt ul { margin: 4px 0 0; padding-left: 1.2em; } .opt .pro li::marker { color: var(--success); } .opt .con li::marker { color: var(--danger); }
 .why { margin-top: 8px; } button.fake { font: inherit; padding: 5px 14px; border: 1px solid var(--line); background: var(--surface); border-radius: 6px; margin-right: 6px; } button.fake.primary, button.fake.rec { background: var(--accent); color: #fff; border-color: var(--accent); }
 .a-row { display: flex; gap: 8px; } .a-row > * { flex: 1 1 auto; min-width: 0; overflow-wrap: break-word; }
+.a-row > .tag { flex: none; align-self: flex-start; }
 .a-col { display: flex; flex-direction: column; gap: 6px; } .a-col > * { min-width: 0; overflow-wrap: break-word; }
 .a-card { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 10px; }
 .a-list { display: flex; flex-direction: column; gap: 6px; } .a-list.h { flex-direction: row; overflow-x: auto; } 
