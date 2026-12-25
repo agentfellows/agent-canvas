@@ -1,0 +1,22 @@
+{
+  "name": "agent-canvas",
+  "private": true,
+  "type": "module",
+  "description": "Agent results on a canvas. Development tools only: the renderer has no run-time dependencies.",
+  "license": "Apache-2.0",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "node --test \"test/*.test.js\"",
+    "catalog": "node catalog/build.mjs --check",
+    "check": "npm run typecheck && npm test && npm run catalog",
+    "gallery": "node gallery/serve.mjs",
+    "shots": "node renderer/shots.mjs"
+  },
+  "devDependencies": {
+    "ajv": "^8.17.1",
+    "linkedom": "^0.18.12",
+    "playwright-core": "^1.50.0",
+    "typescript": "^5.9.0",
+    "@types/node": "^24.0.0"
+  }
+}
