@@ -1,0 +1,49 @@
+local: 45 trials to run (0 already recorded), concurrency 1
+[1] local A database #1: first invalid, final FELL BACK, 951 tok 31s + 256 tok 8s
+[2] local B database #1: first valid, final valid, 263 tok 11s
+[3] local C database #1: first invalid, final FELL BACK, 1103 tok 26s + 1114 tok 29s
+[4] local A incident #1: first invalid, final FELL BACK, 1287 tok 34s + 1047 tok 28s
+[5] local B incident #1: first invalid, final valid, 290 tok 8s + 203 tok 6s
+[6] local C incident #1: first invalid, final FELL BACK, 933 tok 25s + 898 tok 24s
+[7] local A laptops #1: first invalid, final valid, 827 tok 22s + 828 tok 23s
+[8] local B laptops #1: first invalid, final valid, 461 tok 12s + 515 tok 14s
+[9] local C laptops #1: first invalid, final FELL BACK, 753 tok 20s + 610 tok 16s
+[10] local A offsite #1: first invalid, final FELL BACK, 218 tok 6s + 531 tok 14s
+[11] local B offsite #1: first invalid, final FELL BACK, 586 tok 15s + 703 tok 18s
+trial local C offsite #1 stopped: HTTP 500: {"error":{"message":"XML syntax error on line 4: element \u003cparameter\u003e closed by \u003c/function\u003e","type":"api_error","param":null,"code":null}}
+
+[12] local A release #1: first invalid, final FELL BACK, 431 tok 11s + 194 tok 5s
+[13] local B release #1: first invalid, final FELL BACK, 80 tok 3s + 458 tok 11s
+[14] local C release #1: first invalid, final FELL BACK, 748 tok 17s + 653 tok 16s
+[15] local A database #2: first invalid, final FELL BACK, 808 tok 20s + 807 tok 21s
+[16] local B database #2: first invalid, final FELL BACK, 152 tok 4s + 862 tok 21s
+[17] local C database #2: first invalid, final valid, 506 tok 13s + 526 tok 14s
+[18] local A incident #2: first invalid, final FELL BACK, 1119 tok 29s + 264 tok 8s
+[19] local B incident #2: first valid, final valid, 374 tok 10s
+[20] local C incident #2: first invalid, final FELL BACK, 542 tok 14s + 417 tok 11s
+[21] local A laptops #2: first invalid, final FELL BACK, 788 tok 21s + 2120 tok 55s
+[22] local B laptops #2: first invalid, final FELL BACK, 667 tok 17s + 673 tok 18s
+[23] local C laptops #2: first invalid, final FELL BACK, 738 tok 19s + 910 tok 24s
+[24] local A offsite #2: first invalid, final FELL BACK, 1017 tok 28s + 1035 tok 29s
+[25] local B offsite #2: first invalid, final FELL BACK, 202 tok 6s + 397 tok 10s
+trial local C offsite #2 stopped: HTTP 500: {"error":{"message":"XML syntax error on line 7: element \u003cparameter\u003e closed by \u003c/function\u003e","type":"api_error","param":null,"code":null}}
+
+[26] local A release #2: first invalid, final FELL BACK, 614 tok 16s + 704 tok 18s
+[27] local B release #2: first invalid, final FELL BACK, 473 tok 12s + 444 tok 12s
+[28] local C release #2: first invalid, final FELL BACK, 421 tok 10s + 64 tok 2s
+[29] local A database #3: first invalid, final valid, 1073 tok 27s + 1072 tok 29s
+[30] local B database #3: first invalid, final FELL BACK, 1593 tok 40s + 1478 tok 42s
+[31] local C database #3: first invalid, final FELL BACK, 640 tok 17s + 881 tok 24s
+[32] local A incident #3: first invalid, final FELL BACK, 469 tok 14s + 128 tok 5s
+[33] local B incident #3: first valid, final valid, 458 tok 13s
+[34] local C incident #3: first invalid, final FELL BACK, 504 tok 14s + 424 tok 12s
+[35] local A laptops #3: first invalid, final FELL BACK, 70 tok 3s + 755 tok 19s
+[36] local B laptops #3: first invalid, final valid, 567 tok 14s + 513 tok 14s
+[37] local C laptops #3: first invalid, final FELL BACK, 559 tok 13s + 605 tok 16s
+[38] local A offsite #3: first invalid, final FELL BACK, 239 tok 7s + 665 tok 17s
+[39] local B offsite #3: first valid, final valid, 449 tok 12s
+[40] local C offsite #3: first invalid, final valid, 104 tok 2s + 252 tok 6s
+[41] local A release #3: first invalid, final FELL BACK, 337 tok 9s + 375 tok 10s
+[42] local B release #3: first invalid, final FELL BACK, 289 tok 8s + 332 tok 9s
+[43] local C release #3: first invalid, final FELL BACK, 222 tok 6s + 511 tok 13s
+done

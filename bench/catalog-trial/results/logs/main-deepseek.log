@@ -1,0 +1,47 @@
+deepseek: 45 trials to run (0 already recorded), concurrency 3
+[1] deepseek B database #1: first valid, final valid, 2259 tok 19s
+[2] deepseek A database #1: first valid, final valid, 5026 tok 33s
+[3] deepseek C database #1: first valid, final valid, 4888 tok 37s
+[4] deepseek B incident #1: first valid, final valid, 1892 tok 13s
+[5] deepseek A incident #1: first valid, final valid, 5590 tok 36s
+[6] deepseek C incident #1: first valid, final valid, 2877 tok 19s
+[7] deepseek C laptops #1: first valid, final valid, 1546 tok 11s
+[8] deepseek B laptops #1: first valid, final valid, 2479 tok 18s
+[9] deepseek A laptops #1: first valid, final valid, 7287 tok 46s
+[10] deepseek A offsite #1: first valid, final valid, 10388 tok 66s
+[11] deepseek C offsite #1: first valid, final valid, 6835 tok 46s
+[12] deepseek B release #1: first valid, final valid, 1129 tok 9s
+[13] deepseek C release #1: first valid, final valid, 1837 tok 13s
+[14] deepseek B offsite #1: first valid, final valid, 13729 tok 98s
+[15] deepseek A release #1: first valid, final valid, 6069 tok 41s
+[16] deepseek B database #2: first valid, final valid, 1574 tok 13s
+[17] deepseek A database #2: first valid, final valid, 5017 tok 35s
+[18] deepseek C database #2: first valid, final valid, 3700 tok 27s
+[19] deepseek B incident #2: first valid, final valid, 2006 tok 13s
+[20] deepseek C incident #2: first valid, final valid, 3076 tok 21s
+[21] deepseek A incident #2: first valid, final valid, 8375 tok 52s
+[22] deepseek B laptops #2: first valid, final valid, 1882 tok 13s
+[23] deepseek C laptops #2: first valid, final valid, 1891 tok 14s
+[24] deepseek A laptops #2: first valid, final valid, 11181 tok 74s
+[25] deepseek B offsite #2: first valid, final valid, 7693 tok 55s
+[26] deepseek A offsite #2: first valid, final valid, 11552 tok 71s
+[27] deepseek B release #2: first valid, final valid, 1199 tok 9s
+[28] deepseek C offsite #2: first valid, final valid, 4779 tok 35s
+[29] deepseek C release #2: first valid, final valid, 2031 tok 15s
+[30] deepseek A release #2: first valid, final valid, 5149 tok 33s
+[31] deepseek B database #3: first valid, final valid, 3495 tok 26s
+[32] deepseek C database #3: first valid, final valid, 2730 tok 21s
+[33] deepseek B incident #3: first valid, final valid, 1628 tok 11s
+[34] deepseek C incident #3: first valid, final valid, 1783 tok 13s
+[35] deepseek A database #3: first valid, final valid, 11188 tok 72s
+[36] deepseek A incident #3: first valid, final valid, 5496 tok 35s
+[37] deepseek B laptops #3: first valid, final valid, 1793 tok 15s
+[38] deepseek C laptops #3: first valid, final valid, 2437 tok 17s
+[39] deepseek B offsite #3: first valid, final valid, 3618 tok 26s
+[40] deepseek A laptops #3: first valid, final valid, 7596 tok 52s
+[41] deepseek C offsite #3: first invalid, final valid, 3301 tok 25s + 866 tok 5s
+[42] deepseek A release #3: first valid, final valid, 4673 tok 33s
+[43] deepseek B release #3: first valid, final valid, 1261 tok 9s
+[44] deepseek C release #3: first valid, final valid, 1201 tok 9s
+[45] deepseek A offsite #3: first invalid, final FELL BACK, 16384 tok 102s + 3023 tok 15s
+done
