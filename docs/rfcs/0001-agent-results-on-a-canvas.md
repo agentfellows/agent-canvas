@@ -1,0 +1,169 @@
+# RFC 0001: Agent results on a canvas
+
+- **Status:** Draft
+- **Created:** 2026-12-25
+- **Part:** catalog, renderer, agent kit, integration
+- **Related:** [A2UI 1.0](https://a2ui.org/specification/v1.0-a2ui/) (the protocol this speaks); AgentFellows [control-plane RFC 0015](https://github.com/agentfellows/agentfellows/blob/main/control-plane/docs/rfcs/0015-runs-as-ag-ui-events.md) (runs as AG-UI events) and [RFC 0050](https://github.com/agentfellows/agentfellows/blob/main/control-plane/docs/rfcs/0050-no-send-after-outside-content.md) (outside content)
+
+## Summary
+
+An application that offers people a workspace with an agent, such as a chat window, usually shows the agent's answers as text. Many answers are really something else: a decision between three options with a recommendation, a plan broken into milestones, a timeline of what happened, a comparison, a checklist with a warning and a question about whether to go on. agent-canvas lets the agent say which of these it means, in a small catalog of blocks, and draws them in the application's own theme, inside whatever space the application gives it.
+
+The agent sends data only, never HTML, styles or scripts. The application chooses the look through a theme of CSS custom properties, and each block lays itself out for the width of its container. Every answer also has a plain-text form, so nothing is ever blank. The messages are [A2UI](https://a2ui.org), the open protocol for agent-driven interfaces, with agent-canvas's catalog in place of A2UI's basic one.
+
+This RFC sets out the catalog's first blocks, the renderer, the kit that makes agents use the blocks reliably, how a person's choice goes back to the agent, how AgentFellows brings it in, and a trial that settles the one large open question before anything is built.
+
+## Motivation
+
+Text is a poor fit for many agent answers. A decision written as three paragraphs hides the recommendation and gives the person no clear way to answer. A plan written as a long list loses its milestones and its dates. A comparison of five options is easier to read as a table, and a trend is easier to see as a chart.
+
+The usual ways out each cost something:
+
+- **Designing a screen for each kind of answer** gives a good result for that answer and nothing for the next one. An application that hosts many agents cannot keep up.
+- **Letting the agent write HTML** gives freedom, and with it pages in every style, layouts that break in a narrow pane, and a real risk: an agent that read a stranger's web page can carry that stranger's words into the page as markup. Running the HTML in a sandboxed frame contains the risk and still leaves the look to the agent.
+- **Markdown** reads well and has no way to ask a question, mark a recommendation, or draw a chart.
+
+What applications need is a middle path: the agent says what it means in a fixed vocabulary, and the application draws it its own way. The industry has arrived there too. A2UI, from Google and now an open project, sends interfaces as JSON in an approved catalog and leaves styling to the application; its 1.0 removed the last theme properties an agent could set. Vercel's json-render does the same for an application's own React components. What none of them offers yet is a catalog made for agents' *results* (decisions, plans, timelines, findings), a renderer whose look any application can change with a theme, and a kit that gets agents to answer this way reliably. That is what agent-canvas adds.
+
+## Words used here
+
+- **Canvas:** the area an application gives agent-canvas to draw one agent's answers in. In A2UI terms, a surface.
+- **Block:** one element of the catalog, such as a decision or a timeline. In A2UI terms, a component of a custom catalog.
+- **Host:** the application that shows the canvas and owns its theme.
+- **Theme:** the values of the canvas's CSS custom properties: colours, fonts, corners and spacing.
+- **Text form:** the plain-text version of an answer, in Markdown.
+
+## Design
+
+### 1. The messages are A2UI
+
+An answer is one A2UI surface. The agent side sends `createSurface` with agent-canvas's catalog ID, then `updateComponents` with the blocks, and `deleteSurface` when the host drops it. The person's choices come back as A2UI `action` messages. Any transport A2UI supports carries them: AG-UI, MCP, server-sent events or plain JSON lines.
+
+Speaking A2UI means agent-canvas's catalog can sit beside other A2UI catalogs (1.0 lets one surface mix catalogs per component), A2UI's agent SDKs can check its messages, and a host that already renders A2UI needs only the catalog's renderer.
+
+### 2. The catalog's first blocks
+
+The blocks are named for what they mean. Each is a JSON Schema in the catalog, with A2UI's `component` discriminator. The first version holds these:
+
+| Block | What it shows | Its main properties |
+|---|---|---|
+| `Section` | A titled group of blocks | `title`, `children` |
+| `Text` | Prose, with bold, italic, inline code, lists and links | `text` |
+| `Callout` | A note to notice | `tone` (`info`, `success`, `warning`, `danger`), `title`, `text` |
+| `Tags` | Short labels | `items` of `label` and `tone` |
+| `Highlight` | A passage worth marking, with a note | `text`, `note` |
+| `KeyFacts` | A few labelled values | `items` of `label`, `value`, `hint` |
+| `Table` | Rows and columns | `columns` (`key`, `label`, `align`, `format`), `rows`, `caption` |
+| `Chart` | Numbers as a picture | `kind` (`bar`, `line`, `area`, `donut`), `series` of named points, `unit`, `caption` |
+| `Steps` | Things to do, in order | `items` of `title`, `detail`, `status` (`todo`, `doing`, `done`, `blocked`), `owner` |
+| `Timeline` | What happened, or will, when | `events` of `when`, `title`, `detail`, `tone` |
+| `Milestones` | A plan broken into stages | `items` of `title`, `due`, `deliverables`, `status` |
+| `Progress` | How far something has come | `label`, `value`, `max` |
+| `Decision` | A choice for the person, with the agent's recommendation | `question`, `options` (`id`, `title`, `summary`, `pros`, `cons`), `recommended`, `why` |
+| `Confirm` | A question about whether to go on | `question`, `consequence`, `recommended` (`proceed` or `stop`) |
+
+Fourteen blocks is deliberately few. A2UI's and LangChain's guidance agree that a smaller catalog gives better answers, and each block here maps to a kind of answer seen often in agent work. A block is added in a later version only when a real answer needs it and no block can say it.
+
+Text inside blocks is a narrow Markdown: emphasis, inline code, lists and `https` links. Headings come from `Section`, tables from `Table`, and images are left out of this version (see Security).
+
+The catalog also carries A2UI's `instructions`: a page that tells an agent when to use each block, with a short example of each. Agent SDKs add it to the prompt.
+
+### 3. The renderer
+
+The renderer is a set of web components, so it works in React, Vue, Svelte, a plain page or a desktop shell, with no framework of its own.
+
+```html
+<agent-canvas theme="follow-page"></agent-canvas>
+<script type="module">
+  import "agent-canvas/canvas.js";
+  const canvas = document.querySelector("agent-canvas");
+  canvas.receive(message); // each A2UI message, as it arrives
+  canvas.addEventListener("canvas-action", (e) => sendToAgent(e.detail));
+</script>
+```
+
+- **Themes.** Every colour, font, corner radius and space comes from a CSS custom property, such as `--canvas-text`, `--canvas-surface`, `--canvas-accent`, `--canvas-warning` or `--canvas-radius`. A theme is a stylesheet that sets them. The renderer ships three: `light`, `dark`, and `follow-page`, which takes the page's own font and colours. Custom properties reach inside the components' shadow DOM, and each part of a block is exposed with `::part` for hosts that want to restyle more.
+- **Fitting the container.** The canvas is a CSS container, and each block lays itself out with `@container` queries against the width it is given. A timeline runs across a wide canvas and down a narrow one; a table becomes a list of labelled rows in a narrow chat pane; a chart's SVG scales to its width.
+- **Streaming.** Blocks appear as their messages arrive, with a placeholder for a child not yet sent, as A2UI asks of renderers. A screen reader hears new blocks through a polite live region.
+- **Accessible by default.** Real tables, ordered lists and buttons; keyboard focus on decisions; chart colours from the theme's palette with labels on the marks, so colour is never the only key; motion only when the person has not asked for less.
+- **The text form.** `toText(messages)` gives the answer as Markdown, for logs, email, notifications, an application without the renderer, and the agent's own history.
+
+The renderer never puts an agent's string into the page as markup: text is set as text, and the narrow Markdown is turned into elements by a small parser of its own.
+
+### 4. Getting agents to answer this way
+
+Three layers, each catching what the one before misses.
+
+1. **A tool with a schema.** The kit offers the agent one tool, `show`, whose input is the answer's blocks as nested JSON. Nested JSON is what models write most reliably; the kit turns it into A2UI's flat list of components with IDs. Where a model's provider can hold output to a schema, the schema is the catalog's.
+2. **Instructions with examples.** The catalog's instructions say when each block fits ("a choice the person must make: `Decision`, with your recommendation and why"), and when plain `Text` is better.
+3. **Check, repair, fall back.** The kit checks each `show` call against the catalog. A call that fails gets its errors back as the tool's answer, once, so the agent can correct it. A second failure shows the agent's words as a `Text` block. The person never sees a broken or empty canvas.
+
+The kit is a JavaScript module for applications that call models themselves, and an MCP server (`agent-canvas mcp`) for any agent that speaks MCP, so Claude Code, OpenCode, goose and others can draw on a canvas with no change of their own.
+
+### 5. Choices that go back to the agent
+
+`Decision` and `Confirm` are the catalog's interactive blocks. The recommended option is marked and selected, and nothing is sent until the person chooses. Their choice leaves as an A2UI `action`, named `decide` or `confirm`, carrying the block's ID and the option's ID. The host decides what an action does; usually it becomes the agent's next message, written by the kit: "You asked: Which database should the app use? The person chose: Postgres (your recommendation)."
+
+A run of decisions taken one by one is the agent sending one `Decision` at a time and waiting for each answer. Once decided, a block stays on the canvas showing the choice, so the conversation keeps its record.
+
+### 6. Bringing it into AgentFellows
+
+AgentFellows will bring agent-canvas in through its public API, as any application would, in an RFC of its own. In outline:
+
+- An agent setting turns the canvas on: its runs are given `show` and the catalog's instructions.
+- The gateway checks `show` calls against the catalog's schema, as it checks every tool call.
+- The A2UI messages are kept with the run and streamed with its AG-UI events (control-plane RFC 0015), so an application's chat window receives them live through the SDK.
+- A person's choice is posted back by the application and wakes the run with the kit's message, the way an approval's decision wakes it today.
+- The console shows a run's canvas read-only, with the renderer and the console's own theme.
+
+### 7. A trial before building
+
+The large open question is whether a catalog of result blocks beats A2UI's basic catalog, whose blocks are layout pieces (`Row`, `Column`, `Card`, `Text`, `Button` and others) the agent arranges itself. A semantic catalog should need fewer tokens, be valid more often, and stay readable in narrow containers, since the agent makes no layout choices. That is a claim to measure.
+
+The trial, kept in `bench/catalog-trial/`:
+
+- **Five tasks:** plan a team offsite as milestones; choose a database for a small app from three options with a recommendation; build an incident timeline from a log excerpt; compare three laptops in a table with a chart of their prices; a release checklist with a warning and a question about whether to go on.
+- **Three arms:**
+  - A: A2UI's basic catalog, as flat A2UI messages;
+  - B: the result catalog through the nested `show` tool;
+  - C: the result catalog as flat A2UI messages, to tell the catalog's effect from the nesting's.
+- **Two models:** a hosted one (DeepSeek V4 Pro) and a small local one (Qwen 3.5 9B through Ollama), three tries of each task in each arm.
+- **What is measured:** valid on the first try; valid after one repair; output tokens; whether the blocks show what the task needed, judged by a person from screenshots; and whether the result reads well at 360 and 1,200 pixels wide.
+
+If B or C is at least as valid as A and better at showing what each task needs, the design goes ahead as written. If not, the catalog is rethought before anything is built.
+
+## Alternatives considered
+
+- **HTML written by the agent, in a sandboxed frame,** as artifacts in chat assistants work. It gives the most freedom and the least control: every answer looks different, the host's theme cannot reach it, and fitting a narrow container is left to the agent.
+- **MCP Apps,** where a tool ships its own HTML page. It suits a tool whose author designs its screen; it cannot follow the host's look, and agents' own answers have no tool author.
+- **A2UI's basic catalog alone.** It is the obvious first choice and the trial's arm A. Its layout pieces ask the agent to design a screen for each answer.
+- **json-render.** The same idea, tied to one application's React components; agent-canvas is meant to be shared by many applications and frameworks.
+- **Adaptive Cards.** A long-standing card format whose host-supplied configuration themes cards across chat platforms, a useful precedent. Its cards are form-shaped, and it predates streaming answers.
+- **Markdown only.** Readable everywhere and kept as the text form; it cannot ask a question or draw a chart.
+
+## Security considerations
+
+- **No code from the agent.** Blocks are data. The renderer sets strings as text, builds the narrow Markdown into elements itself, and draws charts as SVG from numbers. No property of any block is ever HTML, CSS or script.
+- **Words from strangers.** An agent that read an outside page may repeat its words in a block. They are drawn as text, so they cannot become markup or actions. A host may mark a canvas whose run read outside content, as AgentFellows marks such runs (RFC 0050).
+- **Nothing fetched.** This version has no images and no remote resources of any kind, since an image address can carry data out of a page, a known way to leak what an agent read. Links are `https` only, show their address, and open in a new tab without the page's context.
+- **Actions by name only.** A block can raise only the catalog's named actions, carrying only IDs from the block. What an action does is the host's decision.
+- **Limits.** A canvas holds at most 200 blocks, a table 500 rows, a chart 1,000 points, and a string 10,000 characters; past them, the kit refuses the call with the reason, so an agent cannot flood a page.
+
+## Open questions
+
+- **The catalog ID.** A2UI catalog IDs are strings, by convention URIs. Which address, before the project has a site?
+- **Nested or flat for the agent.** The trial's arms B and C answer it.
+- **Charts.** A small SVG drawer of our own for four kinds, or a subset of Vega-Lite's grammar?
+- **The renderer's base.** A2UI ships official web renderers (Lit, React, Angular). Can a custom catalog's blocks sit on `@a2ui/web_core`, or is a small renderer of our own simpler?
+- **The name.** agent-canvas is chosen; check it is free on GitHub, npm and crates.io before the repository is public.
+
+## Steps
+
+1. **The trial and the catalog's schema.** Exit: the trial's results in `bench/catalog-trial/` with a README, and the catalog as JSON Schema with its instructions.
+2. **The renderer, its themes and the text form.** Exit: every block renders in the three themes at 360 and 1,200 pixels, checked by screenshots; `toText` covers every block.
+3. **The agent kit and its MCP server.** Exit: an agent on Claude Code and one on a local model draw the trial's five tasks through `agent-canvas mcp`, with repair and fall-back covered by tests.
+4. **AgentFellows.** An RFC in the AgentFellows repository, then a planner example in agent-examples whose answers arrive as a canvas.
+
+## Implementation status
+
+Nothing is built. This RFC is a draft.
