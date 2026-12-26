@@ -31,11 +31,20 @@ import { readContext } from "../renderer/choice-context.js";
  * @typedef {{ name: string, surfaceId: string, sourceComponentId: string, context: ChoiceContext }} CanvasAction
  */
 
+/**
+ * Why a choice was refused. The codes are stable (catalog/CONFORMANCE.md);
+ * the message is for a person or a model and may be reworded. The last two
+ * are raised by the MCP server, which keeps the surfaces; `choiceMessage`
+ * itself raises the first six, which are the ones in the conformance file.
+ * @typedef {"bad_action" | "unknown_block" | "unknown_action" | "wrong_block_kind" | "decline_not_offered" | "unknown_option" | "unknown_surface" | "already_answered"} ChoiceErrorCode
+ */
+
 export class ChoiceError extends Error {
-  /** @param {string} message */
-  constructor(message) {
+  /** @param {string} message @param {ChoiceErrorCode} code */
+  constructor(message, code) {
     super(message);
     this.name = "ChoiceError";
+    this.code = code;
   }
 }
 
@@ -88,18 +97,19 @@ export function choiceMessage(action, messages) {
   if (typeof action?.name !== "string" || typeof action?.surfaceId !== "string" || typeof action?.sourceComponentId !== "string" || answer === null) {
     throw new ChoiceError(
       'The action needs a name, a surfaceId and a sourceComponentId, all text, and a context: either { "choice": "<an option id>" } or, for "None of these", { "choice": null, "declined": true }, each with an optional "note".',
+      "bad_action",
     );
   }
   const choice = answer.choice;
   const block = findComponent(messages, action.surfaceId, action.sourceComponentId);
   if (!block) {
-    throw new ChoiceError(`There is no block "${action.sourceComponentId}" on the surface "${action.surfaceId}".`);
+    throw new ChoiceError(`There is no block "${action.sourceComponentId}" on the surface "${action.surfaceId}".`, "unknown_block");
   }
 
   const wanted = action.name === "decide" ? "Decision" : action.name === "confirm" ? "Confirm" : undefined;
-  if (!wanted) throw new ChoiceError(`The action "${action.name}" is not one the canvas raises. They are "decide" and "confirm".`);
+  if (!wanted) throw new ChoiceError(`The action "${action.name}" is not one the canvas raises. They are "decide" and "confirm".`, "unknown_action");
   if (block.component !== wanted) {
-    throw new ChoiceError(`The action "${action.name}" is for a ${wanted}, but "${block.id}" is a ${block.component}.`);
+    throw new ChoiceError(`The action "${action.name}" is for a ${wanted}, but "${block.id}" is a ${block.component}.`, "wrong_block_kind");
   }
 
   /** @type {{ id: string, title: string }[]} */
@@ -115,13 +125,13 @@ export function choiceMessage(action, messages) {
   const said = (/** @type {string | undefined} */ note) => (note === undefined ? "" : ` Their note: ${JSON.stringify(note)}`);
 
   if (choice === null) {
-    if (block.component !== "Decision") throw new ChoiceError(`"None of these" is only offered by a Decision, and "${block.id}" is a ${block.component}. Its options are "proceed" and "stop".`);
+    if (block.component !== "Decision") throw new ChoiceError(`"None of these" is only offered by a Decision, and "${block.id}" is a ${block.component}. Its options are "proceed" and "stop".`, "decline_not_offered");
     return `You asked: ${asked} The person chose none of your options.${answer.note === undefined ? " They gave no reason." : said(answer.note)}`;
   }
 
   const picked = options.find((o) => o.id === choice);
   if (!picked) {
-    throw new ChoiceError(`"${choice}" is not an option of "${block.id}". The options are: ${options.map((o) => `"${o.id}"`).join(", ")}.`);
+    throw new ChoiceError(`"${choice}" is not an option of "${block.id}". The options are: ${options.map((o) => `"${o.id}"`).join(", ")}.`, "unknown_option");
   }
 
   const recommended = options.find((o) => o.id === block.recommended);
