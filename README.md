@@ -6,7 +6,7 @@ The agent never writes HTML, styles or scripts, only data in the catalog's block
 
 It speaks [A2UI](https://a2ui.org), the open protocol for agent-driven interfaces, and works with any agent: on its own, through an MCP server, or inside [AgentFellows](https://github.com/agentfellows/agentfellows).
 
-The design is [RFC 0001](docs/rfcs/0001-agent-results-on-a-canvas.md). It is partly built: the catalog, the renderer and the text form exist, and the agent kit, the MCP server and the AgentFellows integration do not yet.
+The design is [RFC 0001](docs/rfcs/0001-agent-results-on-a-canvas.md). It is mostly built: the catalog, the renderer, the text form, the agent kit and the MCP server exist, and the AgentFellows integration does not yet.
 
 ## What exists now
 
@@ -14,7 +14,9 @@ The design is [RFC 0001](docs/rfcs/0001-agent-results-on-a-canvas.md). It is par
 - **A renderer** in [`renderer/`](renderer): the `<agent-canvas>` web component, with plain ES modules, no build step and no run-time dependencies. It takes A2UI messages, draws the blocks as they arrive, and follows the width of its container (a timeline runs across a wide canvas and down a narrow one, a table becomes labelled cards in a chat pane). Its default look is agentfellows.dev's: near-black and white with soft greys, serif headings, and five muted accents, in `dark` (the default) and `light`. A third theme, `follow-page`, takes the page's own font and colours. Every colour, font and space is a `--canvas-*` CSS custom property, all listed in [`renderer/theme.js`](renderer/theme.js), so a host can give the canvas its own colours. Charts are drawn as SVG by the renderer itself.
 - **Decisions that come back:** a `Decision` or `Confirm` marks and preselects the recommended option, sends nothing until the person chooses, then raises a `canvas-action` event and shows the choice as settled.
 - **The text form:** `toText(messages)` gives any answer as Markdown, for logs, email and hosts without the renderer.
-- **A first piece of the kit:** `flatten` turns the nested answer an agent writes (`catalog/show.json`) into A2UI messages.
+- **An agent kit** in [`kit/`](kit): the `show` tool in MCP, OpenAI and Anthropic shapes; the catalog's instructions for a system prompt; a check that tells a model what to fix; `answer`, which checks a call, asks for one repair and otherwise shows the agent's words as text, so a canvas is never broken or empty; `choiceMessage`, which turns a person's choice into the agent's next message; and `flatten`, which turns the nested answer into A2UI messages.
+- **An MCP server,** `agent-canvas mcp`, so any agent that speaks MCP can draw on a canvas, with a small viewer on your own computer where you see the canvases and answer their questions (see below).
+- **A live check** of both, with Claude Code and a small local model, in [`bench/kit-live`](bench/kit-live/README.md): Claude Code drew all five of the trial's tasks on its first call and received the person's choices; the small model often fell back to text, which is what the fall-back is for.
 - **A [gallery](gallery/index.html)** of every block and of real agent answers from the catalog trial, and a script that draws all of it in a real browser at 360 and 1,200 pixels in each theme, with [contact sheets](renderer/sheets).
 
 ### Using the renderer
@@ -53,11 +55,72 @@ The design is [RFC 0001](docs/rfcs/0001-agent-results-on-a-canvas.md). It is par
 
 Browsers load ES modules only over http. To see the gallery, run `npm install` and `npm run gallery`, then open `http://localhost:4173/gallery/`. `npm run check` type-checks the code (TypeScript reads the JSDoc types), runs the tests and checks the catalog files are current; `npm run shots` is the browser check and rebuilds the contact sheets.
 
+### Using the kit
+
+The kit is for an application that calls a model itself. It needs Node 22 or later and `npm install` (its one run-time dependency is `ajv`, which checks the answer against the catalog's schema).
+
+```js
+import { answer, anthropicShowTool, choiceMessage, instructions } from "./kit/index.js";
+
+// 1. Give the model the tool and the instructions. `openaiShowTool()` and
+//    `mcpShowTool()` give the other shapes (the comments in kit/tool.js say which
+//    schema each one carries and why).
+const tools = [anthropicShowTool()];
+const system = instructions({ awaitChoice: false }); // your host brings the person's answer back itself
+
+// 2. When the model calls `show`, run what it sent through `answer`.
+let attempt = 1; // 1 for a first try, 2 for the call that follows a repair
+const result = answer(toolInput, { attempt, surfaceId: "answer" });
+if (result.kind === "repair") {
+  // Send result.message back as the tool's result (an error), and let the model try once more.
+  attempt = 2;
+} else {
+  // "ok" or "fallback": draw result.messages with the renderer, and keep result.text in the agent's history.
+}
+
+// 3. When the person chooses, the canvas raises `canvas-action`. Give the agent what it says.
+const next = choiceMessage(event.detail, result.messages);
+// "You asked: Which database should we use? The person chose: SQLite [sqlite] (you recommended Postgres)."
+```
+
+`check(input)` alone gives the list of problems, written for a model: where each is, what is wrong and what is allowed.
+
+### Using the MCP server
+
+`agent-canvas mcp` is an MCP server over stdio, so any MCP client can use it. It offers two tools: `show`, which draws blocks on the person's canvas, and `await_choice`, which waits for the person to answer a decision or a confirmation and gives the agent their answer. Its instructions teach the agent when to use each block.
+
+The package is not published yet, so run it from a clone. Install once with `npm install`, then give your client the full path to `bin/agent-canvas.js`.
+
+Claude Code:
+
+```sh
+claude mcp add canvas -- node /path/to/agent-canvas/bin/agent-canvas.js mcp
+```
+
+Any other MCP client takes the same command in its settings:
+
+```json
+{
+  "mcpServers": {
+    "canvas": {
+      "command": "node",
+      "args": ["/path/to/agent-canvas/bin/agent-canvas.js", "mcp"]
+    }
+  }
+}
+```
+
+**What you see.** When the server starts it prints a line like `agent-canvas viewer: http://127.0.0.1:53124/q3F...x/` on stderr, and the agent is given the same address in the result of its first `show`, so it can tell you. Open it in a browser. Each time the agent shows something, a canvas appears on the page, live, in the dark theme (a switch in the corner gives light and follow-page). A decision shows the agent's recommendation selected, and nothing is sent until you press "Choose this"; your choice goes to the agent as its next message, and the block stays on the page showing what you chose. Options: `--port <number>` to pick the viewer's port instead of a free one, and `--outline` to offer `show` with a short schema, for a client whose model struggles with the full one.
+
+**If a call is wrong.** The first time `show` gets something the catalog refuses, it tells the agent exactly what to fix, and nothing is drawn. If the next call fails too, the agent's own words are shown as plain text instead, and the agent is told so. You never see a broken or empty canvas.
+
+**If you never answer.** `await_choice` waits for 120 seconds by default (`timeoutSeconds`, at most 600). If you have not answered by then it returns "No choice yet" as an ordinary answer, the question stays on your canvas, and the agent can wait again or carry on. If you answer later, the answer is kept, and the agent gets it the next time it calls `await_choice`.
+
+**Safety.** The viewer listens on `127.0.0.1` only. Its address holds a random token made when the server starts, and every request (the page, the renderer's files, the live feed and your choices) must carry it, so another website open in your browser cannot read what the agent shows or answer for you. The server also checks the `Host` and `Origin` of each request, sends no permission for other sites, and serves only the viewer page and the renderer's own files, nothing else on your disk. An agent's words reach the page only as text, as the renderer always does.
+
 ### Still to come
 
-- **An agent kit:** a `show` tool with the catalog's schema, a check that sends a broken answer back once and otherwise shows it as text, and an MCP server (RFC 0001, step 3).
-- **Decisions that reach the agent:** the kit turning a choice into the agent's next message.
-- **AgentFellows integration** (step 4).
+- **AgentFellows integration** (RFC 0001, step 4).
 
 ## Where it can grow
 
