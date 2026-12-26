@@ -129,6 +129,9 @@ export function startViewer(session, { port = 0, token = randomBytes(24).toStrin
   function events(req, res) {
     if (req.method !== "GET") return reply(res, 405, "method not allowed");
     res.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-store", connection: "keep-alive", "x-content-type-options": "nosniff" });
+    // Without a first write the browser does not see the stream open until
+    // something is shown, and the page would say it was not connected.
+    res.write(": connected\n\n");
     const send = (/** @type {import("./session.js").ViewerEvent} */ event) => {
       const { type, ...data } = event;
       res.write(`event: ${type}\ndata: ${JSON.stringify(data)}\n\n`);
