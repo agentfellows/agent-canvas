@@ -65,6 +65,9 @@ export function check(input) {
   return { ok: false, errors: shown, problems };
 }
 
+/** The block names that ask the person a question. */
+const QUESTIONS = ["Decision", "Confirm"];
+
 /**
  * The rules JSON Schema cannot hold.
  * Written to cope with an answer the schema has refused: it skips what it
@@ -79,6 +82,7 @@ function codeChecks(input) {
   const add = (path, code, message) => problems.push({ path, code, message });
   let blocks = 0;
   let points = 0;
+  let questions = 0;
 
   /** @param {any[]} list @param {string} path A readable path. @param {string} pointer The same place as a JSON Pointer. */
   const walk = (list, path, pointer) => {
@@ -90,6 +94,16 @@ function codeChecks(input) {
       const at = `${pointer}/${i}`;
       if (block.component === "Chart" && Array.isArray(block.series)) {
         points += block.series.reduce((/** @type {number} */ n, /** @type {any} */ s) => n + (Array.isArray(s?.points) ? s.points.length : 0), 0);
+      }
+      if (QUESTIONS.includes(block.component)) {
+        questions += 1;
+        if (questions > 1) {
+          add(
+            at,
+            "second_question",
+            `${where}: an answer may ask only one question, and this is another. Show one question, wait for the person's answer, then show the next in a new call to show`,
+          );
+        }
       }
       if (block.component === "Decision" && Array.isArray(block.options)) {
         const ids = block.options.map((/** @type {any} */ o) => o?.id).filter((/** @type {unknown} */ id) => typeof id === "string");
