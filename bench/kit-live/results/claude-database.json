@@ -1,0 +1,270 @@
+{
+  "runner": "claude-code",
+  "model": "sonnet",
+  "model_reported": "claude-sonnet-5-6",
+  "task": "database",
+  "seconds": 15.728,
+  "duration_ms": 15113,
+  "cost_usd": 0.056727200000000005,
+  "turns": 4,
+  "usage": {
+    "input_tokens": 8,
+    "cache_creation_input_tokens": 8514,
+    "cache_read_input_tokens": 43852,
+    "output_tokens": 1827,
+    "output_tokens_details": {
+      "thinking_tokens": 72
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 8514,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 95,
+        "cache_read_input_tokens": 13439,
+        "cache_creation_input_tokens": 1027,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 1027
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "is_error": false,
+  "show_calls": 2,
+  "await_choice_calls": 1,
+  "valid_first_try": true,
+  "repaired": false,
+  "fell_back": false,
+  "drew_something": true,
+  "choice_round_trip": "yes",
+  "choice_message": "You asked: Which database should I use for the loan app? The person chose: PostgreSQL [postgres] (your recommendation).",
+  "choices_posted": [
+    {
+      "surfaceId": "canvas-1",
+      "componentId": "decision_1",
+      "choice": "postgres",
+      "status": 200
+    }
+  ],
+  "final_text": "You chose **PostgreSQL**, and I've put five setup steps on the canvas. The two that matter most are keeping a backup somewhere other than the server and testing that you can restore it.\n\nIf you like, I can write the table setup and the two reports (overdue devices, and loans per month by department) next.",
+  "stderr": "",
+  "setup": {
+    "model": "claude-sonnet-5-6",
+    "tools": [
+      "mcp__canvas__await_choice",
+      "mcp__canvas__show"
+    ],
+    "mcp_servers": [
+      {
+        "name": "canvas",
+        "status": "connected"
+      }
+    ]
+  },
+  "transcript": [
+    {
+      "role": "assistant",
+      "tool_use": {
+        "name": "mcp__canvas__show",
+        "input": {
+          "blocks": [
+            {
+              "component": "Callout",
+              "tone": "success",
+              "title": "My pick: PostgreSQL",
+              "text": "All three can easily handle 300 devices and a few hundred loans a month, so speed is not the issue. PostgreSQL is good at reports and lets you add a second web server later without moving your data."
+            },
+            {
+              "component": "Table",
+              "caption": "How they fit your case",
+              "columns": [
+                {
+                  "key": "need",
+                  "label": "What you need"
+                },
+                {
+                  "key": "pg",
+                  "label": "PostgreSQL"
+                },
+                {
+                  "key": "lite",
+                  "label": "SQLite"
+                },
+                {
+                  "key": "mongo",
+                  "label": "MongoDB"
+                }
+              ],
+              "rows": [
+                {
+                  "need": "Upkeep with no ops person",
+                  "pg": "Some: updates, passwords, backups",
+                  "lite": "Very little: it's one file",
+                  "mongo": "Some: similar to PostgreSQL"
+                },
+                {
+                  "need": "Reports (overdue, per month)",
+                  "pg": "Very good",
+                  "lite": "Good",
+                  "mongo": "Workable, more awkward to write"
+                },
+                {
+                  "need": "Second web server later",
+                  "pg": "Easy: both connect to it",
+                  "lite": "Hard: the file should stay on one machine",
+                  "mongo": "Easy: both connect to it"
+                },
+                {
+                  "need": "Stopping bad data (e.g. one device lent twice)",
+                  "pg": "Strong built-in rules",
+                  "lite": "Good rules, some need switching on",
+                  "mongo": "Possible, but more of it is up to you"
+                }
+              ]
+            },
+            {
+              "component": "Decision",
+              "question": "Which database should I use for the loan app?",
+              "recommended": "postgres",
+              "why": "Your data is linked records: devices, staff, departments and loans. Your questions are reports across them, which PostgreSQL does well. For example, \"loans per month by department\" is one short query. The cost is a bit more setup than SQLite. SQLite would be my choice if you were sure you'd stay on one server.",
+              "options": [
+                {
+                  "id": "postgres",
+                  "title": "PostgreSQL",
+                  "summary": "A full database that runs as its own program, on your server now and movable to another later.",
+                  "pros": [
+                    "Very good at reports",
+                    "Can block double-lending with a simple rule",
+                    "A second web server can connect to it over the network"
+                  ],
+                  "cons": [
+                    "You must install, secure and update it",
+                    "Backups need a scheduled export, and you should test restoring one"
+                  ]
+                },
+                {
+                  "id": "sqlite",
+                  "title": "SQLite",
+                  "summary": "A database stored in a single file inside your app. No separate program to run.",
+                  "pros": [
+                    "Simplest to set up and look after",
+                    "Plenty fast for your size",
+                    "Good enough for your reports"
+                  ],
+                  "cons": [
+                    "A second web server can't safely share the file over a network, so you'd likely have to move databases",
+                    "Only one write at a time (unlikely to matter for you)",
+                    "Back it up with its backup command, not by copying the file while in use"
+                  ]
+                },
+                {
+                  "id": "mongodb",
+                  "title": "MongoDB",
+                  "summary": "Stores flexible documents (like JSON records) instead of tables.",
+                  "pros": [
+                    "Easy to store devices with very different details",
+                    "A second web server can connect to it"
+                  ],
+                  "cons": [
+                    "Reports that combine loans, devices and departments take more work",
+                    "You have to take more care to keep records consistent",
+                    "Same upkeep as running PostgreSQL, with less benefit for you"
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "role": "tool",
+      "name": "show",
+      "isError": false,
+      "text": "Shown to the person on the canvas as canvas-1.\n\nThe canvas is open at http://127.0.0.1:<port>/<token>/ (tell the person to open it if they have not).\n\nIt asks the person a question. Call await_choice with surfaceId \"canvas-1\" to receive their answer.\n\nWhat the person sees, as text:\n\n> **Success: My pick: PostgreSQL**\n>\n> All three can easily handle 300 devices and a few hundred loans a month, so speed is not the issue. PostgreSQL is good at reports and lets you add a second web server later without moving your data.\n\n**How they fit your case**\n\n| What you need | PostgreSQL | SQLite | MongoDB |\n| --- | --- | --- | --- |\n| Upkeep with no ops person | Some: updates, passwords, backups | Very little: it's one file | Some: similar to PostgreSQL |\n| Reports (overdue, per month) | Very good | Good | Workable, more awkward to write |\n| Second web server later | Easy: both connect to it | Hard: the file should stay on one machine | Easy: both connect to it |\n| Stopping bad data (e.g. one device lent twice) | Strong built-in rules | Good rules, some need switching on | Possible, but more of it is up to you |\n\n**Which database should I use for the loan app?**\n\n- **PostgreSQL** (recommended): A full database that runs as its own program, on your server now and movable to another later.\n  - Pros: Very good at reports; Can block double-lending with a simple rule; A second web server can connect to it over the network\n  - Cons: You must install, secure and update it; Backups need a scheduled export, and you should test restoring one\n- **SQLite**: A database stored in a single file inside your app. No separate program to run.\n  - Pros: Simplest to set up and look after; Plenty fast for your size; Good enough for your reports\n  - Cons: A second web server can't safely share the file over a network, so you'd likely have to move databases; Only one write at a time (unlikely to matter for you); Back it up with its backup command, not by copying the file while in use\n- **MongoDB**: Stores flexible documents (like JSON records) instead of tables.\n  - Pros: Easy to store devices with very different details; A second web server can connect to it\n  - Cons: Reports that combine loans, devices and departments take more work; You have to take more care to keep records consistent; Same upkeep as running PostgreSQL, with less benefit for you\n\nRecommended: **PostgreSQL**. Your data is linked records: devices, staff, departments and loans. Your questions are reports across them, which PostgreSQL does well. For example, \"loans per month by department\" is one short query. The cost is a bit more setup than SQLite. SQLite would be my choice if you were sure you'd stay on one server.\n\nChoose one option."
+    },
+    {
+      "role": "assistant",
+      "tool_use": {
+        "name": "mcp__canvas__await_choice",
+        "input": {
+          "surfaceId": "canvas-1",
+          "timeoutSeconds": 600
+        }
+      }
+    },
+    {
+      "role": "tool",
+      "name": "await_choice",
+      "isError": false,
+      "text": "You asked: Which database should I use for the loan app? The person chose: PostgreSQL [postgres] (your recommendation)."
+    },
+    {
+      "role": "assistant",
+      "tool_use": {
+        "name": "mcp__canvas__show",
+        "input": {
+          "blocks": [
+            {
+              "component": "Callout",
+              "tone": "success",
+              "title": "PostgreSQL it is",
+              "text": "Next, set it up so mistakes are blocked and you can get your data back if the server fails."
+            },
+            {
+              "component": "Steps",
+              "items": [
+                {
+                  "title": "Create four tables",
+                  "detail": "Devices, staff, departments and loans. Each loan records the device, the borrower, the department at the time, the date out, the due date and the date returned (empty until it comes back)."
+                },
+                {
+                  "title": "Block double-lending",
+                  "detail": "This rule allows only one unreturned loan per device: CREATE UNIQUE INDEX one_open_loan ON loans (device_id) WHERE returned_at IS NULL;"
+                },
+                {
+                  "title": "Keep the database private",
+                  "detail": "Don't open it to the internet. When you add the web server, let only that server connect, over a private network or an encrypted connection."
+                },
+                {
+                  "title": "Back up every night, off the server",
+                  "detail": "Use pg_dump (PostgreSQL's export tool) and copy the file somewhere else. A backup kept only on the same server is lost with it."
+                },
+                {
+                  "title": "Test a restore",
+                  "detail": "Load a backup into an empty database once before launch, then every few months."
+                }
+              ]
+            },
+            {
+              "component": "Text",
+              "text": "**Overdue devices** are then simply loans with no return date and a due date in the past. If you like, I can write the table setup and both report queries next."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "role": "tool",
+      "name": "show",
+      "isError": false,
+      "text": "Shown to the person on the canvas as canvas-2.\n\nWhat the person sees, as text:\n\n> **Success: PostgreSQL it is**\n>\n> Next, set it up so mistakes are blocked and you can get your data back if the server fails.\n\n1. [To do] Create four tables\n   Devices, staff, departments and loans. Each loan records the device, the borrower, the department at the time, the date out, the due date and the date returned (empty until it comes back).\n2. [To do] Block double-lending\n   This rule allows only one unreturned loan per device: CREATE UNIQUE INDEX one_open_loan ON loans (device_id) WHERE returned_at IS NULL;\n3. [To do] Keep the database private\n   Don't open it to the internet. When you add the web server, let only that server connect, over a private network or an encrypted connection.\n4. [To do] Back up every night, off the server\n   Use pg_dump (PostgreSQL's export tool) and copy the file somewhere else. A backup kept only on the same server is lost with it.\n5. [To do] Test a restore\n   Load a backup into an empty database once before launch, then every few months.\n\n**Overdue devices** are then simply loans with no return date and a due date in the past. If you like, I can write the table setup and both report queries next."
+    },
+    {
+      "role": "assistant",
+      "text": "You chose **PostgreSQL**, and I've put five setup steps on the canvas. The two that matter most are keeping a backup somewhere other than the server and testing that you can restore it.\n\nIf you like, I can write the table setup and the two reports (overdue devices, and loans per month by department) next."
+    }
+  ]
+}

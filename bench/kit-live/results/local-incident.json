@@ -1,0 +1,109 @@
+{
+  "runner": "ollama-mcp-loop",
+  "model": "qwen3.5:9b",
+  "schema": "outline",
+  "task": "incident",
+  "seconds": 12.912,
+  "model_seconds": 11.942,
+  "cost_usd": 0,
+  "turns": 2,
+  "input_tokens": 11709,
+  "output_tokens": 435,
+  "reached_turn_limit": false,
+  "show_calls": 1,
+  "await_choice_calls": 0,
+  "valid_first_try": true,
+  "repaired": false,
+  "fell_back": false,
+  "drew_something": true,
+  "choice_round_trip": "not asked",
+  "choice_message": null,
+  "choices_posted": [],
+  "final_text": "The timeline is ready. Here are the key facts for your post-mortem:\n\n*   **Key Moment:** The incident started at **22:09** when the database pool was exhausted after the new version rolled out at 21:58.\n*   **Duration of impact:** Customers faced errors from **22:09** until recovery at **22:41**, meaning they were affected for about **32 minutes**.\n\nYou can see the full timeline on the canvas.",
+  "turn_log": [
+    {
+      "turn": 1,
+      "seconds": 8.719,
+      "input_tokens": 5565,
+      "output_tokens": 329,
+      "api_error": null
+    },
+    {
+      "turn": 2,
+      "seconds": 3.223,
+      "input_tokens": 6144,
+      "output_tokens": 106,
+      "api_error": null
+    }
+  ],
+  "transcript": [
+    {
+      "role": "assistant",
+      "tool_use": {
+        "name": "show",
+        "input": {
+          "blocks": [
+            {
+              "component": "Timeline",
+              "events": [
+                {
+                  "detail": "checkout-api v2.31.0 deployed to 100% of pods",
+                  "title": "New version rolled out",
+                  "when": "21:58"
+                },
+                {
+                  "detail": "First 504 error appeared, requests started queuing",
+                  "title": "Database pool exhausted",
+                  "tone": "danger",
+                  "when": "22:09"
+                },
+                {
+                  "detail": "PagerDuty alert triggered, page sent to on-call engineer",
+                  "title": "Error rate exceeds threshold",
+                  "tone": "warning",
+                  "when": "22:10"
+                },
+                {
+                  "detail": "Engineer acknowledged the page and started looking into it",
+                  "title": "Investigation starts",
+                  "when": "22:14"
+                },
+                {
+                  "detail": "New version leaves connections open after failed payment calls",
+                  "title": "Root cause identified",
+                  "when": "22:26"
+                },
+                {
+                  "detail": "Deploys checkout-api v2.30.4 to restore service",
+                  "title": "Rollback initiated",
+                  "when": "22:31"
+                },
+                {
+                  "detail": "Error rate back to normal, connections freed",
+                  "title": "Service recovered",
+                  "tone": "success",
+                  "when": "22:41"
+                },
+                {
+                  "detail": "Page closed, post-mortem decision made",
+                  "title": "Incident resolved",
+                  "when": "22:52"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "role": "tool",
+      "name": "show",
+      "isError": false,
+      "text": "Shown to the person on the canvas as canvas-1.\n\nThe canvas is open at http://127.0.0.1:<port>/<token>/ (tell the person to open it if they have not).\n\nWhat the person sees, as text:\n\n- **21:58** New version rolled out\n  checkout-api v2.31.0 deployed to 100% of pods\n- **22:09** Database pool exhausted [Danger]\n  First 504 error appeared, requests started queuing\n- **22:10** Error rate exceeds threshold [Warning]\n  PagerDuty alert triggered, page sent to on-call engineer\n- **22:14** Investigation starts\n  Engineer acknowledged the page and started looking into it\n- **22:26** Root cause identified\n  New version leaves connections open after failed payment calls\n- **22:31** Rollback initiated\n  Deploys checkout-api v2.30.4 to restore service\n- **22:41** Service recovered [Success]\n  Error rate back to normal, connections freed\n- **22:52** Incident resolved\n  Page closed, post-mortem decision made"
+    },
+    {
+      "role": "assistant",
+      "text": "The timeline is ready. Here are the key facts for your post-mortem:\n\n*   **Key Moment:** The incident started at **22:09** when the database pool was exhausted after the new version rolled out at 21:58.\n*   **Duration of impact:** Customers faced errors from **22:09** until recovery at **22:41**, meaning they were affected for about **32 minutes**.\n\nYou can see the full timeline on the canvas."
+    }
+  ]
+}

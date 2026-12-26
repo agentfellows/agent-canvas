@@ -1,0 +1,190 @@
+{
+  "runner": "claude-code",
+  "model": "sonnet",
+  "model_reported": "claude-sonnet-5-6",
+  "task": "incident",
+  "seconds": 11.691,
+  "duration_ms": 10939,
+  "cost_usd": 0.047144700000000005,
+  "turns": 2,
+  "usage": {
+    "input_tokens": 4,
+    "cache_creation_input_tokens": 7714,
+    "cache_read_input_tokens": 17507,
+    "output_tokens": 1453,
+    "output_tokens_details": {
+      "thinking_tokens": 118
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 7714,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 360,
+        "cache_read_input_tokens": 11555,
+        "cache_creation_input_tokens": 2111,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 2111
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "is_error": false,
+  "show_calls": 1,
+  "await_choice_calls": 0,
+  "valid_first_try": true,
+  "repaired": false,
+  "fell_back": false,
+  "drew_something": true,
+  "choice_round_trip": "not asked",
+  "choice_message": null,
+  "choices_posted": [],
+  "final_text": "I put the incident timeline on the canvas. If it isn't open, it's at http://127.0.0.1:<port>/<token>/\n\n- **Key moment:** at 22:09:12 on March 11, the checkout service used up all its database connections, and orders began failing 3 seconds later.\n- **How long customers were affected:** about **32 minutes**, from 22:09 to 22:41. The end time is when the log first shows things were back to normal, so the real figure may be a bit lower.\n\nCheck one thing before you publish. The log says \"38 customers emailed about lost carts\", and I read that as 38 customers writing to support. If it means your team emailed them, change that wording.",
+  "stderr": "",
+  "setup": {
+    "model": "claude-sonnet-5-6",
+    "tools": [
+      "mcp__canvas__await_choice",
+      "mcp__canvas__show"
+    ],
+    "mcp_servers": [
+      {
+        "name": "canvas",
+        "status": "connected"
+      }
+    ]
+  },
+  "transcript": [
+    {
+      "role": "assistant",
+      "tool_use": {
+        "name": "mcp__canvas__show",
+        "input": {
+          "blocks": [
+            {
+              "component": "Callout",
+              "tone": "danger",
+              "title": "Key moment: 22:09:12, the database connections ran out",
+              "text": "The checkout service keeps 20 shared connections to the database. All of them were in use and 41 requests were waiting. Orders started timing out 3 seconds later. The log points to the 21:58 release: the new version left connections open after a failed payment call."
+            },
+            {
+              "component": "KeyFacts",
+              "items": [
+                {
+                  "label": "Customers affected for about",
+                  "value": "32 minutes",
+                  "hint": "22:09 to 22:41, first failure to confirmed recovery"
+                },
+                {
+                  "label": "Detected after",
+                  "value": "49 seconds",
+                  "hint": "Pool full to page"
+                },
+                {
+                  "label": "Lost-cart emails",
+                  "value": "38",
+                  "hint": "Customers who wrote to support, not a full count"
+                }
+              ]
+            },
+            {
+              "component": "Timeline",
+              "events": [
+                {
+                  "when": "Mar 11, 21:58:04",
+                  "title": "New checkout version (v2.31.0) released to all servers"
+                },
+                {
+                  "when": "22:03:47",
+                  "title": "Early warning: 17 of 20 database connections in use",
+                  "detail": "5 min 43 s after the release. The log shows no page for this.",
+                  "tone": "warning"
+                },
+                {
+                  "when": "22:09:12",
+                  "title": "All connections used up, 41 requests waiting",
+                  "detail": "Key moment.",
+                  "tone": "danger"
+                },
+                {
+                  "when": "22:09:15",
+                  "title": "Orders fail with timeouts",
+                  "detail": "212 failures in 60 seconds, each after a 30-second wait.",
+                  "tone": "danger"
+                },
+                {
+                  "when": "22:10:01",
+                  "title": "Alert pages Dana, who is on call",
+                  "detail": "Triggered when more than 5% of checkouts were failing."
+                },
+                {
+                  "when": "22:14:30",
+                  "title": "Dana acknowledges and starts investigating",
+                  "detail": "4 min 29 s after the page."
+                },
+                {
+                  "when": "22:26:18",
+                  "title": "Cause found: connections not closed after a failed payment call",
+                  "detail": "About 12 minutes of investigation."
+                },
+                {
+                  "when": "22:31:02",
+                  "title": "Rollback to v2.30.4 starts"
+                },
+                {
+                  "when": "22:38:40",
+                  "title": "Rollback finished on all servers"
+                },
+                {
+                  "when": "22:41:15",
+                  "title": "Recovery confirmed: 6 of 20 connections in use, errors at 0.2%",
+                  "tone": "success"
+                },
+                {
+                  "when": "22:52:00",
+                  "title": "Dana closes the incident; support reports 38 lost-cart emails"
+                },
+                {
+                  "when": "Mar 12, 08:30",
+                  "title": "Decided: alert at 80% connection use, and release to a small group first"
+                }
+              ]
+            },
+            {
+              "component": "Section",
+              "title": "Check before publishing",
+              "children": [
+                {
+                  "component": "Text",
+                  "text": "- **The 32 minutes is an estimate.** Errors may have eased before 22:41, when the log first shows recovery. The 212 failed requests cover one minute only and are not a customer count.\n- **The 80% alert would have fired by 22:03:47** (17 of 20 is 85%), about 5 minutes before the outage, if it alerts without a delay.\n- **The log does not show a fix for the bug itself.** Suggested action: fix the unclosed connections and test a failed payment call before releasing again. A small first release might miss it if payments rarely fail there."
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "role": "tool",
+      "name": "show",
+      "isError": false,
+      "text": "Shown to the person on the canvas as canvas-1.\n\nThe canvas is open at http://127.0.0.1:<port>/<token>/ (tell the person to open it if they have not).\n\nWhat the person sees, as text:\n\n> **Danger: Key moment: 22:09:12, the database connections ran out**\n>\n> The checkout service keeps 20 shared connections to the database. All of them were in use and 41 requests were waiting. Orders started timing out 3 seconds later. The log points to the 21:58 release: the new version left connections open after a failed payment call.\n\n- **Customers affected for about:** 32 minutes (22:09 to 22:41, first failure to confirmed recovery)\n- **Detected after:** 49 seconds (Pool full to page)\n- **Lost-cart emails:** 38 (Customers who wrote to support, not a full count)\n\n- **Mar 11, 21:58:04** New checkout version (v2.31.0) released to all servers\n- **22:03:47** Early warning: 17 of 20 database connections in use [Warning]\n  5 min 43 s after the release. The log shows no page for this.\n- **22:09:12** All connections used up, 41 requests waiting [Danger]\n  Key moment.\n- **22:09:15** Orders fail with timeouts [Danger]\n  212 failures in 60 seconds, each after a 30-second wait.\n- **22:10:01** Alert pages Dana, who is on call\n  Triggered when more than 5% of checkouts were failing.\n- **22:14:30** Dana acknowledges and starts investigating\n  4 min 29 s after the page.\n- **22:26:18** Cause found: connections not closed after a failed payment call\n  About 12 minutes of investigation.\n- **22:31:02** Rollback to v2.30.4 starts\n- **22:38:40** Rollback finished on all servers\n- **22:41:15** Recovery confirmed: 6 of 20 connections in use, errors at 0.2% [Success]\n- **22:52:00** Dana closes the incident; support reports 38 lost-cart emails\n- **Mar 12, 08:30** Decided: alert at 80% connection use, and release to a small group first\n\n### Check before publishing\n\n- **The 32 minutes is an estimate.** Errors may have eased before 22:41, when the log first shows recovery. The 212 failed requests cover one minute only and are not a customer count.\n- **The 80% alert would have fired by 22:03:47** (17 of 20 is 85%), about 5 minutes before the outage, if it alerts without a delay.\n- **The log does not show a fix for the bug itself.** Suggested action: fix the unclosed connections and test a failed payment call before releasing again. A small first release might miss it if payments rarely fail there."
+    },
+    {
+      "role": "assistant",
+      "text": "I put the incident timeline on the canvas. If it isn't open, it's at http://127.0.0.1:<port>/<token>/\n\n- **Key moment:** at 22:09:12 on March 11, the checkout service used up all its database connections, and orders began failing 3 seconds later.\n- **How long customers were affected:** about **32 minutes**, from 22:09 to 22:41. The end time is when the log first shows things were back to normal, so the real figure may be a bit lower.\n\nCheck one thing before you publish. The log says \"38 customers emailed about lost carts\", and I read that as 38 customers writing to support. If it means your team emailed them, change that wording."
+    }
+  ]
+}
