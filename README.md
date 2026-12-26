@@ -112,9 +112,13 @@ const next = choiceMessage(event.detail, result.messages);
 //                (or "... They gave no reason.")
 ```
 
-`check(input)` alone gives the list of problems, written for a model: where each is, what is wrong and what is allowed. Besides the catalog's schema it holds a `Decision` to two or three options with exactly one recommended, and refuses an option that is only a way out, such as "None of these", since the canvas adds that itself.
+`check(input)` alone gives the list of problems, written for a model: where each is, what is wrong and what is allowed. Besides the catalog's schema it holds a `Decision` to two or three options with exactly one recommended, and refuses an option that is only a way out, such as "None of these", since the canvas adds that itself. An answer may hold only one question (one `Decision` or `Confirm`, sections included): a second is refused with a note to show one, wait for the answer, then show the next. Each problem `check` finds also comes as `problems`, with a stable `path` and `code` for programs, beside the sentence for the model.
 
 The instructions also carry the writing rules: open by naming what was asked, give the answer in one sentence, then say what happens next and who does it, and put supporting detail after. Routine progress is plain text, not a canvas.
+
+### Porting the kit
+
+The kit's rules are also published as data, so another implementation, in Rust or any language, can be tested against them: [`catalog/conformance.json`](catalog/conformance.json) holds the cases, and [`catalog/CONFORMANCE.md`](catalog/CONFORMANCE.md) says how to use them. The file is written by a script from the kit itself, and `npm run check` fails if it is out of date.
 
 ### Using the MCP server
 

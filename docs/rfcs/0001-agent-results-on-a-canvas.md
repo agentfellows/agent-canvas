@@ -173,6 +173,10 @@ The note is quoted with JSON's rules, so a quote mark or a line break inside it 
 
 **Catalog version.** The catalog's id moves from `v1` to `v2`. The limit of three options can refuse an answer that was valid before (a Decision with four to eight options), and the decline and the note change what a `canvas-action` carries. A host that reads `context.choice` as always text must now allow `null`.
 
+**One question to a canvas (added 2026-12-26).** An answer holds at most one question: one `Decision` or one `Confirm`, anywhere in it, sections included. `check` refuses a second with an error that tells the model to show one question, wait for the answer, then show the next, and the instructions and the `show` tool's description say the same as a rule. The reason is that a person's answer wakes the agent once for each question, and with one question to a canvas "one answer, one wake" is exact. Without the rule, a canvas with two questions would wake the agent twice. This tightens `v2` and keeps its id: nothing outside this repository has used `v2` yet, so no answer that was valid for a real host is refused.
+
+**Conformance cases (added 2026-12-26).** The kit's rules that a JSON Schema cannot hold, its errors, `flatten`, the text form, the choice message and the fall-back are published as data in `catalog/conformance.json`, with `catalog/CONFORMANCE.md`, so a host that ports the kit to another language can prove the port agrees. Each problem `check` finds now has a stable `path` (a JSON Pointer) and `code`, kept beside the sentence for the model, which may be reworded. Two fixes came with it: a block that is not an object (a string, say) is now refused, where it slipped past the schema before, and the fall-back's cut at 10,000 characters now counts whole characters, as the schema does.
+
 ## Alternatives considered
 
 - **HTML written by the agent, in a sandboxed frame,** as artifacts in chat assistants work. It gives the most freedom and the least control: every answer looks different, the host's theme cannot reach it, and fitting a narrow container is left to the agent.
