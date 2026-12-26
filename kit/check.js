@@ -114,7 +114,10 @@ function describe(error, input) {
       return `${at}: must be ${JSON.stringify(params.allowedValue)}, but is ${show(error.data)}`;
     case "type": {
       const wanted = [params.type].flat().join(" or ");
-      return `${at}: must be ${article(wanted)}, but is ${kindOf(error.data)}`;
+      // Small models often write a list as text that holds JSON. Say plainly
+      // that the list itself is wanted.
+      const hint = typeof data === "string" && /array|object/.test(wanted) ? `. Send the ${wanted.includes("array") ? "array" : "object"} itself as JSON, not text that contains it` : "";
+      return `${at}: must be ${article(wanted)}, but is ${kindOf(error.data)}${hint}`;
     }
     case "minItems":
       return `${at}: must have at least ${params.limit} item${params.limit === 1 ? "" : "s"}, but has ${data?.length ?? 0}`;

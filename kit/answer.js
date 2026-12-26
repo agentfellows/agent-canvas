@@ -21,26 +21,47 @@ import { LIMITS } from "./catalog.js";
 export const EMPTY_FALLBACK = "The agent tried to show an answer on the canvas, but it could not be read.";
 
 /**
- * @typedef {{ kind: "ok", messages: Message[], text: string }
+ * @typedef {{ kind: "ok", messages: Message[], text: string, notes: string[] }
  *   | { kind: "repair", errors: string[], message: string }
  *   | { kind: "fallback", messages: Message[], text: string, errors: string[] }} Answer
  */
 
 /**
- * @param {unknown} input What the agent sent to `show`.
+ * @param {unknown} raw What the agent sent to `show`.
  * @param {{ attempt?: number, surfaceId?: string }} [options]
  * @returns {Answer}
  */
-export function answer(input, { attempt = 1, surfaceId = "answer" } = {}) {
+export function answer(raw, { attempt = 1, surfaceId = "answer" } = {}) {
+  const { input, notes } = readAsJson(raw);
   const result = check(input);
   if (result.ok) {
     const messages = flatten(/** @type {{ blocks: any[] }} */ (input), { surfaceId });
-    return { kind: "ok", messages, text: toText(messages) };
+    return { kind: "ok", messages, text: toText(messages), notes };
   }
   if (attempt < 2) return { kind: "repair", errors: result.errors, message: repairMessage(result.errors) };
 
   const messages = flatten({ blocks: [{ component: "Text", text: salvage(input) }] }, { surfaceId });
   return { kind: "fallback", messages, text: toText(messages), errors: result.errors };
+}
+
+/**
+ * Some models, small ones especially, write the list of blocks as text that
+ * holds JSON (`"blocks": "[{...}]"`) and, in the live check, kept doing so
+ * after being told. The meaning is not in doubt, so the kit reads the text
+ * as JSON and says so in `notes`. Whatever it holds is still checked in full.
+ * Only this one slip is forgiven; anything else is left to the check.
+ * @param {unknown} raw
+ * @returns {{ input: unknown, notes: string[] }}
+ */
+function readAsJson(raw) {
+  const blocks = /** @type {any} */ (raw)?.blocks;
+  if (typeof blocks === "string" && looksLikeJson(blocks)) {
+    const parsed = parseJson(blocks);
+    if (Array.isArray(parsed)) {
+      return { input: { ...(/** @type {object} */ (raw)), blocks: parsed }, notes: ["The blocks arrived as text that holds JSON, and were read as JSON. Send the array itself next time."] };
+    }
+  }
+  return { input: raw, notes: [] };
 }
 
 /**
@@ -68,7 +89,11 @@ export function salvage(input) {
   /** @param {unknown} value @param {string[]} into */
   const gather = (value, into) => {
     if (typeof value === "string") {
-      if (value.trim() !== "") into.push(value.trim());
+      // Text that holds JSON, as small models often send a list: read inside it.
+      const inner = looksLikeJson(value) ? parseJson(value) : undefined;
+      if (inner !== undefined) gather(inner, into);
+      else if (looksLikeJson(value)) into.push(...stringsOfBrokenJson(value));
+      else if (value.trim() !== "") into.push(value.trim());
     } else if (typeof value === "number") {
       into.push(String(value));
     } else if (Array.isArray(value)) {
@@ -107,4 +132,39 @@ export function salvage(input) {
  */
 function sentences(words) {
   return words.map((w) => (/[.?!:;]$/.test(w) ? w : `${w}.`)).join(" ");
+}
+
+/** @param {string} text */
+const looksLikeJson = (text) => /^\s*[[{]/.test(text);
+
+/** @param {string} text @returns {unknown} undefined when it is not JSON */
+function parseJson(text) {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * The readable strings of text that looks like JSON but does not parse, which
+ * is common when a small model closes its brackets in the wrong order. It
+ * reads the string values in order and leaves out keys and the labels the
+ * renderer uses (`tone`, `status`, and so on), so the person reads words and
+ * not braces.
+ * @param {string} text
+ * @returns {string[]}
+ */
+function stringsOfBrokenJson(text) {
+  /** @type {string[]} */
+  const words = [];
+  let lastKey = "";
+  // A string literal, then a colon if it was a key.
+  for (const [, literal, colon] of text.matchAll(/("(?:[^"\\]|\\.)*")\s*(:?)/g)) {
+    const value = parseJson(literal);
+    if (typeof value !== "string") continue;
+    if (colon) lastKey = value;
+    else if (!NOT_WORDS.has(lastKey) && value.trim() !== "") words.push(value.trim());
+  }
+  return words;
 }

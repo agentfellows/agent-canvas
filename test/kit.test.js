@@ -276,3 +276,42 @@ test("every tool schema compiles and accepts a good call; the full one refuses a
   assert.equal(waiting({ surfaceId: "canvas-1", timeoutSeconds: 5 }), true);
   assert.equal(waiting({ timeoutSeconds: 0 }), false);
 });
+
+test("check tells a model that wrote its blocks as text to send the array itself", () => {
+  const errors = check({ blocks: '[{"component":"Text","text":"Hi"}]' }).errors;
+  assert.match(errors[0], /^blocks: must be an array, but is a string\. Send the array itself as JSON, not text that contains it$/);
+});
+
+test("answer: a fallback reads inside blocks sent as text that holds JSON", () => {
+  const input = { blocks: JSON.stringify([{ component: "Callout", tone: "loud", title: "Note", text: "Read me." }]) };
+  const result = answer(input, { attempt: 2 });
+  assert.equal(result.kind, "fallback");
+  assert.equal(result.text.trim(), "Note. Read me.");
+});
+
+test("answer: blocks written as text that holds JSON are read, with a note", () => {
+  const blocks = JSON.stringify([text("Hi"), decision()]);
+  const result = answer({ blocks }, { surfaceId: "s1" });
+  assert.equal(result.kind, "ok");
+  assert.match(result.notes[0], /arrived as text that holds JSON/);
+  assert.equal(result.messages[1].updateComponents.components.length, 3);
+  assert.deepEqual(answer({ blocks: [text()] }).notes, [], "a proper call has no note");
+});
+
+test("answer: the text is still checked in full, and only that one slip is forgiven", () => {
+  const wrong = JSON.stringify([{ ...decision(), recommended: "mongo" }]);
+  const repair = answer({ blocks: wrong });
+  assert.equal(repair.kind, "repair");
+  assert.match(repair.errors[0], /^blocks\[0\] \(Decision\)\.recommended: "mongo"/, "the paths read as for a real array");
+  assert.equal(answer({ blocks: "Just some words." }).kind, "repair");
+  assert.equal(answer({ blocks: '{"component":"Text","text":"x"}' }).kind, "repair", "an object is not a list of blocks");
+  assert.equal(answer({ blocks: "[1, 2" }).kind, "repair");
+});
+
+test("answer: a fallback of broken JSON text gives its words, not its braces", () => {
+  // The brackets close in the wrong order, as a small model's often do.
+  const broken = '[{"component": "Callout", "tone": "warning", "title": "Heads up", "text": "It \\"cannot\\" be undone."}, {"component": "Steps", "items": [{"title": "Back up", "status": "todo"}]}, {"component": "Decision", "options": [{"id": "a", "title": "A", "pros": ["Fast", "Cheap"]}]]]';
+  const result = answer({ blocks: broken }, { attempt: 2 });
+  assert.equal(result.kind, "fallback");
+  assert.equal(result.text.trim(), 'Heads up. It "cannot" be undone. Back up. A. Fast. Cheap.');
+});

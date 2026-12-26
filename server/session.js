@@ -96,6 +96,7 @@ export class Session {
     if (result.kind === "ok" && questionsIn(result.messages).length > 0) {
       lines.push(`It asks the person a question. Call await_choice with surfaceId "${surfaceId}" to receive their answer.`);
     }
+    if (result.kind === "ok") for (const note of result.notes) lines.push(`Note: ${note}`);
     lines.push(`What the person sees, as text:\n\n${result.text}`);
     return { text: lines.join("\n\n") };
   }
