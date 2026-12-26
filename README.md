@@ -12,7 +12,7 @@ The design is [RFC 0001](docs/rfcs/0001-agent-results-on-a-canvas.md). It is mos
 
 - **A catalog of fourteen result blocks:** callouts, tags and highlights; tables, charts and key facts; steps, timelines, milestones and progress; decisions and confirmations, with the agent's recommendation. It is JSON Schema in [`catalog/`](catalog), with instructions that teach an agent when to use each block.
 - **A renderer** in [`renderer/`](renderer): the `<agent-canvas>` web component, with plain ES modules, no build step and no run-time dependencies. It takes A2UI messages, draws the blocks as they arrive, and follows the width of its container (a timeline runs across a wide canvas and down a narrow one, a table becomes labelled cards in a chat pane). Its default look is agentfellows.dev's: near-black and white with soft greys, serif headings, and five muted accents, in `dark` (the default) and `light`. A third theme, `follow-page`, takes the page's own font and colours. Every colour, font and space is a `--canvas-*` CSS custom property, all listed in [`renderer/theme.js`](renderer/theme.js), so a host can give the canvas its own colours. Charts are drawn as SVG by the renderer itself.
-- **Decisions that come back:** a `Decision` or `Confirm` marks and preselects the recommended option, sends nothing until the person chooses, then raises a `canvas-action` event and shows the choice as settled.
+- **Decisions that come back:** a `Decision` or `Confirm` marks and preselects the recommended option, sends nothing until the person chooses, then raises a `canvas-action` event and shows the choice as settled. Every `Decision` also gets a quiet "None of these" button, drawn by the canvas (the agent does not add it and cannot remove it), because people need a way out that is none of the agent's options. A `Decision` or `Confirm` also takes a short note, "Add a note (optional)", which goes to the agent as the person's own words.
 - **The text form:** `toText(messages)` gives any answer as Markdown, for logs, email and hosts without the renderer.
 - **An agent kit** in [`kit/`](kit): the `show` tool in MCP, OpenAI and Anthropic shapes; the catalog's instructions for a system prompt; a check that tells a model what to fix; `answer`, which checks a call, asks for one repair and otherwise shows the agent's words as text, so a canvas is never broken or empty; `choiceMessage`, which turns a person's choice into the agent's next message; and `flatten`, which turns the nested answer into A2UI messages.
 - **An MCP server,** `agent-canvas mcp`, so any agent that speaks MCP can draw on a canvas, with a small canvas window on your own computer where you see the canvases and answer their questions (see below).
@@ -47,8 +47,10 @@ The design is [RFC 0001](docs/rfcs/0001-agent-results-on-a-canvas.md). It is mos
 
   canvas.addEventListener("canvas-action", (e) => console.log(e.detail));
   // { name: "decide", surfaceId: "answer", sourceComponentId: "decision_1", context: { choice: "pg" } }
+  // With a note:      context: { choice: "pg", note: "Only if we can export later." }
+  // None of these:    context: { choice: null, declined: true }   (and a note, if they wrote one)
 
-  canvas.settle("decision_1", "pg"); // show a choice made earlier
+  canvas.settle("decision_1", "pg"); // show a choice made earlier (or the whole context, to keep a decline and a note)
   console.log(toText(messages));     // the same answer as Markdown
 </script>
 ```
@@ -70,7 +72,7 @@ export function Answer({ messages }: { messages: unknown[] }) {
         messages={messages}      // A2UI messages; or answer={{ blocks: [...] }} in the nested form
         theme="follow-page"      // "dark" (default), "light" or "follow-page"
         onChoice={(detail: CanvasActionDetail) => console.log(detail.context.choice)}
-        settled={{ decision_1: "pg" }} // choices made earlier, by block id
+        settled={{ decision_1: "pg" }} // answers given earlier, by block id: an option id or a whole context
       />
     </div>
   );
@@ -105,9 +107,14 @@ if (result.kind === "repair") {
 // 3. When the person chooses, the canvas raises `canvas-action`. Give the agent what it says.
 const next = choiceMessage(event.detail, result.messages);
 // "You asked: Which database should we use? The person chose: SQLite [sqlite] (you recommended Postgres)."
+// With a note:  ... (you recommended Postgres). Their note: "It is only a demo."
+// None of these: "You asked: ... The person chose none of your options. Their note: "I want both.""
+//                (or "... They gave no reason.")
 ```
 
-`check(input)` alone gives the list of problems, written for a model: where each is, what is wrong and what is allowed.
+`check(input)` alone gives the list of problems, written for a model: where each is, what is wrong and what is allowed. Besides the catalog's schema it holds a `Decision` to two or three options with exactly one recommended, and refuses an option that is only a way out, such as "None of these", since the canvas adds that itself.
+
+The instructions also carry the writing rules: open by naming what was asked, give the answer in one sentence, then say what happens next and who does it, and put supporting detail after. Routine progress is plain text, not a canvas.
 
 ### Using the MCP server
 
@@ -134,13 +141,17 @@ Any other MCP client takes the same command in its settings:
 }
 ```
 
-**What you see.** When the server starts it prints a line like `agent-canvas canvas window: http://127.0.0.1:53124/q3F...x/` on stderr, and the agent is given the same address in the result of its first `show`, so it can tell you. Open it in a browser. Each time the agent shows something, a canvas appears on the page, live, in the dark theme (a switch in the corner gives light and follow-page). A decision shows the agent's recommendation selected, and nothing is sent until you press "Choose this"; your choice goes to the agent as its next message, and the block stays on the page showing what you chose. Options: `--port <number>` to pick the canvas window's port instead of a free one, and `--outline` to offer `show` with a short schema, for a client whose model struggles with the full one.
+**What you see.** When the server starts it prints a line like `agent-canvas canvas window: http://127.0.0.1:53124/q3F...x/` on stderr, and the agent is given the same address in the result of its first `show`, so it can tell you. Open it in a browser. Each time the agent shows something, a canvas appears on the page, live, in the dark theme (a switch in the corner gives light and follow-page). A decision shows the agent's recommendation selected, and nothing is sent until you press "Choose this" (or "None of these", if no option is right; either can carry a short note); your choice goes to the agent as its next message, and the block stays on the page showing what you chose. Options: `--port <number>` to pick the canvas window's port instead of a free one, and `--outline` to offer `show` with a short schema, for a client whose model struggles with the full one.
 
 **If a call is wrong.** The first time `show` gets something the catalog refuses, it tells the agent exactly what to fix, and nothing is drawn. If the next call fails too, the agent's own words are shown as plain text instead, and the agent is told so. You never see a broken or empty canvas.
 
 **If you never answer.** `await_choice` waits for 120 seconds by default (`timeoutSeconds`, at most 600). If you have not answered by then it returns "No choice yet" as an ordinary answer, the question stays on your canvas, and the agent can wait again or carry on. If you answer later, the answer is kept, and the agent gets it the next time it calls `await_choice`.
 
 **Safety.** The canvas window listens on `127.0.0.1` only. Its address holds a random token made when the server starts, and every request (the page, the renderer's files, the live feed and your choices) must carry it, so another website open in your browser cannot read what the agent shows or answer for you. The server also checks the `Host` and `Origin` of each request, sends no permission for other sites, and serves only the canvas window page and the renderer's own files, nothing else on your disk. An agent's words reach the page only as text, as the renderer always does.
+
+### The host owns every effect
+
+A block only reports a person's choice. Nothing a block shows can make anything happen by itself: what a choice does is decided by your application, through its own code and API. Only `Decision` and `Confirm` raise anything, and only a `canvas-action` event with the person's choice and note, which you may act on or ignore. No other block raises an action, and links open in a new tab. A note is the person's own words, plain text everywhere; treat it as you would any text a person typed.
 
 ### Still to come
 
