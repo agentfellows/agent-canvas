@@ -1,7 +1,7 @@
 // Live check on a local model: a small MCP client loop. It starts
 // `agent-canvas mcp`, offers the server's tools to a model through Ollama's
 // OpenAI-compatible API, runs the tool calls the model makes against the
-// server, and plays the person through the viewer's endpoint.
+// server, and plays the person through the canvas window's endpoint.
 //
 //   node bench/kit-live/run-local.mjs [--schema outline|full] [--tag NAME] [task ...]
 //
@@ -23,7 +23,7 @@ import { makeAnswerer } from "./lib/answerer.mjs";
 import { McpClient } from "./lib/mcp-client.mjs";
 import { scrub } from "./lib/scrub.mjs";
 import { tally } from "./lib/tally.mjs";
-import { openViewer } from "./lib/viewer.mjs";
+import { openCanvasWindow } from "./lib/canvas-window.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const tasksDir = join(here, "..", "catalog-trial", "tasks");
@@ -70,8 +70,8 @@ async function runTask(task) {
 
   const client = new McpClient(schemaMode === "full" ? [] : ["--outline"]);
   const init = await client.initialize();
-  const viewerUrl = await client.viewerUrl;
-  const viewer = await openViewer(viewerUrl);
+  const windowUrl = await client.windowUrl;
+  const canvasWindow = await openCanvasWindow(windowUrl);
   const mcpTools = await client.listTools();
   // MCP's tool list, in the shape an OpenAI-style API wants.
   const tools = mcpTools.map((t) => ({ type: "function", function: { name: t.name, description: t.description, parameters: t.inputSchema } }));
@@ -85,7 +85,7 @@ async function runTask(task) {
   const calls = [];
   const transcript = [];
   const turns = [];
-  const answerer = makeAnswerer({ task, viewerUrl: () => viewerUrl, log: (l) => console.log(l) });
+  const answerer = makeAnswerer({ task, windowUrl: () => windowUrl, log: (l) => console.log(l) });
   let finalText = null;
 
   for (let turn = 1; turn <= MAX_TURNS; turn++) {
@@ -124,11 +124,11 @@ async function runTask(task) {
       if (name === "show") answerer.onShow(input, text);
       const asked = name === "show" && /asks the person a question/.test(text);
       if (asked) await new Promise((r) => setTimeout(r, 2200));
-      await viewer.shoot(join(results, "shots", `${tag}-${task}.png`));
+      await canvasWindow.shoot(join(results, "shots", `${tag}-${task}.png`));
     }
   }
 
-  await viewer.close();
+  await canvasWindow.close();
   await client.close();
 
   const sum = (key) => turns.reduce((n, t) => n + (t[key] ?? 0), 0);

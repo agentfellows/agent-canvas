@@ -16,12 +16,12 @@ export class McpClient {
     /** @type {Map<number, (message: any) => void>} */
     this.waiting = new Map();
     this.stderr = "";
-    /** Resolves with the viewer's address once the server prints it. @type {Promise<string>} */
-    this.viewerUrl = new Promise((resolve) => {
+    /** Resolves with the canvas window's address once the server prints it. @type {Promise<string>} */
+    this.windowUrl = new Promise((resolve) => {
       this.child.stderr.setEncoding("utf8");
       this.child.stderr.on("data", (chunk) => {
         this.stderr += chunk;
-        const match = this.stderr.match(/viewer: (http:\/\/127\.0\.0\.1:\d+\/[\w-]+\/)/);
+        const match = this.stderr.match(/canvas window: (http:\/\/127\.0\.0\.1:\d+\/[\w-]+\/)/);
         if (match) resolve(match[1]);
       });
     });

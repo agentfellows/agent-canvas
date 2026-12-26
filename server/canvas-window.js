@@ -1,4 +1,4 @@
-// The local viewer: a small web page, served on this computer only, where
+// The local canvas window: a small web page, served on this computer only, where
 // the person sees the canvases the agent shows and answers their questions.
 //
 // What keeps it safe, since a web page in the same browser can try to reach
@@ -32,7 +32,7 @@ const rendererDir = join(here, "..", "renderer");
 const MAX_BODY = 8 * 1024;
 
 /**
- * The files the viewer may serve, by the path after the token: the page, its
+ * The files the canvas window may serve, by the path after the token: the page, its
  * script, and every `.js` file of the renderer (not the screenshot script,
  * which is `.mjs`, nor the pictures). Listed once, when the server starts.
  * @returns {Map<string, { file: string, type: string }>}
@@ -40,8 +40,8 @@ const MAX_BODY = 8 * 1024;
 function servedFiles() {
   /** @type {Map<string, { file: string, type: string }>} */
   const files = new Map();
-  files.set("", { file: join(here, "viewer", "index.html"), type: "text/html; charset=utf-8" });
-  files.set("viewer.js", { file: join(here, "viewer", "viewer.js"), type: "text/javascript; charset=utf-8" });
+  files.set("", { file: join(here, "canvas-window", "index.html"), type: "text/html; charset=utf-8" });
+  files.set("canvas-window.js", { file: join(here, "canvas-window", "canvas-window.js"), type: "text/javascript; charset=utf-8" });
   /** @param {string} dir */
   const walk = (dir) => {
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
@@ -58,12 +58,12 @@ function servedFiles() {
 }
 
 /**
- * Starts the viewer.
+ * Starts the canvas window.
  * @param {import("./session.js").Session} session
  * @param {{ port?: number, token?: string }} [options] `port` 0 (the default) picks a free one.
  * @returns {Promise<{ url: string, port: number, token: string, close: () => Promise<void> }>}
  */
-export function startViewer(session, { port = 0, token = randomBytes(24).toString("base64url") } = {}) {
+export function startCanvasWindow(session, { port = 0, token = randomBytes(24).toString("base64url") } = {}) {
   const files = servedFiles();
   const tokenBytes = Buffer.from(token);
   /** @type {Set<import("node:http").ServerResponse>} */
@@ -132,7 +132,7 @@ export function startViewer(session, { port = 0, token = randomBytes(24).toStrin
     // Without a first write the browser does not see the stream open until
     // something is shown, and the page would say it was not connected.
     res.write(": connected\n\n");
-    const send = (/** @type {import("./session.js").ViewerEvent} */ event) => {
+    const send = (/** @type {import("./session.js").WindowEvent} */ event) => {
       const { type, ...data } = event;
       res.write(`event: ${type}\ndata: ${JSON.stringify(data)}\n\n`);
     };

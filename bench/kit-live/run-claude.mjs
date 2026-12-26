@@ -6,7 +6,7 @@
 // Each run happens in a fresh empty directory under $CLAUDE_JOB_DIR/tmp, so
 // no repository is in reach. Claude Code speaks MCP to the server itself.
 // This script watches Claude Code's event stream, plays the person through
-// the viewer's endpoint when a question is shown, and takes the picture.
+// the canvas window's endpoint when a question is shown, and takes the picture.
 //
 // Writes results/claude-<task>.json and results/shots/claude-<task>.png.
 
@@ -18,7 +18,7 @@ import { fileURLToPath } from "node:url";
 import { makeAnswerer } from "./lib/answerer.mjs";
 import { scrub } from "./lib/scrub.mjs";
 import { tally } from "./lib/tally.mjs";
-import { openViewer } from "./lib/viewer.mjs";
+import { openCanvasWindow } from "./lib/canvas-window.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "..", "..");
@@ -79,10 +79,10 @@ async function runTask(task) {
   /** @type {any} */
   let final = null;
   /** @type {string | undefined} */
-  let viewerUrl;
-  /** @type {Awaited<ReturnType<typeof openViewer>> | undefined} */
-  let viewer;
-  const answerer = makeAnswerer({ task, viewerUrl: () => viewerUrl, log: (l) => console.log(l) });
+  let windowUrl;
+  /** @type {Awaited<ReturnType<typeof openCanvasWindow>> | undefined} */
+  let canvasWindow;
+  const answerer = makeAnswerer({ task, windowUrl: () => windowUrl, log: (l) => console.log(l) });
 
   for await (const line of createInterface({ input: child.stdout })) {
     let event;
@@ -116,19 +116,19 @@ async function runTask(task) {
         console.log(`  result of ${call.name}: ${text.split("\n")[0].slice(0, 110)}${done.isError ? " (error)" : ""}`);
         if (call.name === "show") {
           const found = text.match(/(http:\/\/127\.0\.0\.1:\d+\/[\w-]+\/)/)?.[1];
-          if (found && !viewerUrl) {
-            viewerUrl = found;
+          if (found && !windowUrl) {
+            windowUrl = found;
             // Opened now, and kept open, so a picture is possible after the server stops.
-            viewer = await openViewer(found);
+            canvasWindow = await openCanvasWindow(found);
           }
           answerer.onShow(call.input, text);
         }
         // A picture after each result; the last one is the final canvas. Taken
         // in line, one at a time, while the server is still up.
-        if (viewer) {
+        if (canvasWindow) {
           const asked = call.name === "show" && /asks the person a question/.test(text);
           if (asked) await new Promise((r) => setTimeout(r, 2200)); // let the person's choice land first
-          await viewer.shoot(join(results, "shots", `claude-${task}.png`));
+          await canvasWindow.shoot(join(results, "shots", `claude-${task}.png`));
         }
       }
     } else if (event.type === "result") {
@@ -136,7 +136,7 @@ async function runTask(task) {
     }
   }
   await new Promise((resolve) => (child.exitCode !== null ? resolve(null) : child.on("exit", resolve)));
-  await viewer?.close();
+  await canvasWindow?.close();
 
   const record = {
     runner: "claude-code",

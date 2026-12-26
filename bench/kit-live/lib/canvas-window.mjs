@@ -1,4 +1,4 @@
-// What the live check does with the viewer: open it in a headless browser
+// What the live check does with the canvas window: open it in a headless browser
 // (so a screenshot is the real page), and answer a question the way a person
 // would, by posting a choice to its endpoint with the token.
 
@@ -7,11 +7,11 @@ import { chromium } from "playwright-core";
 const BROWSER = `${process.env.HOME}/Library/Caches/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-mac-arm64/chrome-headless-shell`;
 
 /**
- * Opens the viewer's page at 1,200 pixels wide and keeps it open, so a
+ * Opens the canvas window's page at 1,200 pixels wide and keeps it open, so a
  * picture can be taken even after the server has stopped.
  * @param {string} url
  */
-export async function openViewer(url) {
+export async function openCanvasWindow(url) {
   const browser = await chromium.launch({ executablePath: BROWSER });
   const page = await browser.newPage({ viewport: { width: 1200, height: 800 } });
   await page.goto(url);
@@ -27,16 +27,16 @@ export async function openViewer(url) {
 }
 
 /**
- * Answers the question of a surface through the viewer's endpoint, as the
+ * Answers the question of a surface through the canvas window's endpoint, as the
  * page does when a person presses "Choose this".
- * @param {string} viewerUrl
+ * @param {string} windowUrl
  * @param {{ name: "decide" | "confirm", surfaceId: string, componentId: string, choice: string }} answer
  * @returns {Promise<number>} The HTTP status.
  */
-export async function postChoice(viewerUrl, { name, surfaceId, componentId, choice }) {
-  const response = await fetch(`${viewerUrl}choice`, {
+export async function postChoice(windowUrl, { name, surfaceId, componentId, choice }) {
+  const response = await fetch(`${windowUrl}choice`, {
     method: "POST",
-    headers: { "content-type": "application/json", origin: new URL(viewerUrl).origin },
+    headers: { "content-type": "application/json", origin: new URL(windowUrl).origin },
     body: JSON.stringify({ name, surfaceId, sourceComponentId: componentId, context: { choice } }),
   });
   return response.status;

@@ -38,6 +38,6 @@ console.log(table);
 for (const { tag, label } of RUNNERS) {
   const shots = TASKS.map((t) => ({ label: `${tag} ${t}`, file: join(results, "shots", `${tag}-${t}.png`) })).filter((s) => existsSync(s.file));
   if (shots.length === 0) continue;
-  await contactSheet({ title: `agent-canvas live check: ${label}, viewer at 1,200 px`, shots, out: join(results, `sheet-${tag}.jpg`), tmp: join(results, ".sheet.html") });
+  await contactSheet({ title: `agent-canvas live check: ${label}, canvas window at 1,200 px`, shots, out: join(results, `sheet-${tag}.jpg`), tmp: join(results, ".sheet.html") });
   console.log(`wrote results/sheet-${tag}.jpg`);
 }

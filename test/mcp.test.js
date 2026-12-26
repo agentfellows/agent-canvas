@@ -1,6 +1,6 @@
 // @ts-nocheck  These tests poke at deliberately wrong inputs and loosely typed replies, so TypeScript's checks would only get in the way.
 // The MCP server end to end: spawn `agent-canvas mcp`, talk to it over
-// stdio as a client would, and reach its viewer over HTTP as a browser would.
+// stdio as a client would, and reach its canvas window over HTTP as a browser would.
 
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
@@ -21,11 +21,11 @@ class Client {
     /** Every line the server wrote to stdout, parsed: all must be JSON-RPC. */
     this.stdout = [];
     this.stderr = "";
-    this.viewer = new Promise((resolve) => {
+    this.canvasWindow = new Promise((resolve) => {
       this.child.stderr.setEncoding("utf8");
       this.child.stderr.on("data", (chunk) => {
         this.stderr += chunk;
-        const match = this.stderr.match(/viewer: (http:\/\/127\.0\.0\.1:\d+\/[\w-]+\/)/);
+        const match = this.stderr.match(/canvas window: (http:\/\/127\.0\.0\.1:\d+\/[\w-]+\/)/);
         if (match) resolve(match[1]);
       });
     });
@@ -94,11 +94,11 @@ const choose = (surfaceId, choice, componentId = "root") =>
   JSON.stringify({ name: "decide", surfaceId, sourceComponentId: componentId, context: { choice } });
 
 let client;
-let viewerUrl;
+let windowUrl;
 
 before(async () => {
   client = new Client();
-  viewerUrl = await client.viewer;
+  windowUrl = await client.canvasWindow;
 });
 
 after(async () => {
@@ -117,9 +117,9 @@ test("initialize names the protocol version, the tools' capability and the catal
   assert.match(result.instructions, /await_choice/);
 });
 
-test("the viewer's address is printed to stderr and is on 127.0.0.1 with a token", () => {
-  assert.match(viewerUrl, /^http:\/\/127\.0\.0\.1:\d+\/[A-Za-z0-9_-]{32}\/$/);
-  assert.match(client.stderr, /agent-canvas viewer: http/);
+test("the canvas window's address is printed to stderr and is on 127.0.0.1 with a token", () => {
+  assert.match(windowUrl, /^http:\/\/127\.0\.0\.1:\d+\/[A-Za-z0-9_-]{32}\/$/);
+  assert.match(client.stderr, /agent-canvas canvas window: http/);
 });
 
 test("ping, an unknown method, a bad line and a bad request get the right answers", async () => {
@@ -154,14 +154,14 @@ test("show: two bad calls in a row repair, then fall back; a good one resets", a
   assert.equal(second.isError, false);
   assert.match(second.content[0].text, /plain text instead \(surface canvas-1\)/);
   assert.match(second.content[0].text, /Heads up\. It cannot be undone\./);
-  // The first successful or fallback result carries the viewer's address.
-  assert.ok(second.content[0].text.includes(viewerUrl));
+  // The first successful or fallback result carries the canvas window's address.
+  assert.ok(second.content[0].text.includes(windowUrl));
 
   const good = await client.call("show", { blocks: [{ component: "Callout", tone: "info", text: "All good." }] });
   assert.equal(good.isError, false);
   assert.match(good.content[0].text, /Shown to the person on the canvas as canvas-2\./);
   assert.match(good.content[0].text, /All good\./);
-  assert.ok(!good.content[0].text.includes(viewerUrl), "the address is given once");
+  assert.ok(!good.content[0].text.includes(windowUrl), "the address is given once");
 
   // After a repair that works, the count starts again.
   assert.equal((await client.call("show", broken)).isError, true);
@@ -170,26 +170,26 @@ test("show: two bad calls in a row repair, then fall back; a good one resets", a
   assert.equal((await client.call("show", { blocks: [{ component: "Text", text: "Fixed again." }] })).isError, false);
 });
 
-test("the viewer: the page, the renderer and a refused request", async () => {
-  const page = await http(viewerUrl);
+test("the canvas window: the page, the renderer and a refused request", async () => {
+  const page = await http(windowUrl);
   assert.equal(page.status, 200);
   assert.match(page.headers["content-type"], /text\/html/);
   assert.match(page.headers["content-security-policy"], /default-src 'none'/);
   assert.match(page.text, /<agent-canvas/);
 
-  assert.equal((await http(`${viewerUrl}viewer.js`)).status, 200);
-  assert.equal((await http(`${viewerUrl}renderer/canvas.js`)).status, 200);
-  assert.equal((await http(`${viewerUrl}renderer/blocks/choice.js`)).status, 200);
+  assert.equal((await http(`${windowUrl}canvas-window.js`)).status, 200);
+  assert.equal((await http(`${windowUrl}renderer/canvas.js`)).status, 200);
+  assert.equal((await http(`${windowUrl}renderer/blocks/choice.js`)).status, 200);
   // Nothing else on disk.
   for (const path of ["package.json", "renderer/shots.mjs", "renderer/sheets/", "server/session.js", "kit/check.js", "catalog/show.json", "../package.json", "%2e%2e/package.json", "renderer/../package.json", ".git/config", "node_modules/ajv/package.json"]) {
-    const response = await http(`${viewerUrl}${path}`);
+    const response = await http(`${windowUrl}${path}`);
     assert.equal(response.status, 404, path);
   }
 });
 
-test("the viewer refuses a request without the token, with a wrong one, a foreign Origin or a foreign Host", async () => {
-  const origin = new URL(viewerUrl).origin;
-  const token = new URL(viewerUrl).pathname;
+test("the canvas window refuses a request without the token, with a wrong one, a foreign Origin or a foreign Host", async () => {
+  const origin = new URL(windowUrl).origin;
+  const token = new URL(windowUrl).pathname;
   assert.equal((await http(`${origin}/`)).status, 404);
   assert.equal((await http(`${origin}/events`)).status, 404);
   assert.equal((await http(`${origin}/choice`, { method: "POST", headers: { "content-type": "application/json" }, body: choose("canvas-1", "pg") })).status, 404);
@@ -197,28 +197,28 @@ test("the viewer refuses a request without the token, with a wrong one, a foreig
   assert.equal((await http(`${origin}/${token.slice(1, -2)}/`)).status, 404, "a token that is almost right");
 
   const foreign = { origin: "http://evil.example" };
-  assert.equal((await http(viewerUrl, { headers: foreign })).status, 403);
-  assert.equal((await http(`${viewerUrl}events`, { headers: foreign })).status, 403);
-  assert.equal((await http(`${viewerUrl}choice`, { method: "POST", headers: { ...foreign, "content-type": "application/json" }, body: choose("canvas-2", "pg") })).status, 403);
+  assert.equal((await http(windowUrl, { headers: foreign })).status, 403);
+  assert.equal((await http(`${windowUrl}events`, { headers: foreign })).status, 403);
+  assert.equal((await http(`${windowUrl}choice`, { method: "POST", headers: { ...foreign, "content-type": "application/json" }, body: choose("canvas-2", "pg") })).status, 403);
   // Another port on the same machine is a foreign origin too.
-  assert.equal((await http(viewerUrl, { headers: { origin: "http://127.0.0.1:9" } })).status, 403);
-  assert.equal((await http(viewerUrl, { headers: { host: "evil.example" } })).status, 403);
-  assert.equal((await http(viewerUrl, { headers: { host: "evil.example:80", origin: origin } })).status, 403);
+  assert.equal((await http(windowUrl, { headers: { origin: "http://127.0.0.1:9" } })).status, 403);
+  assert.equal((await http(windowUrl, { headers: { host: "evil.example" } })).status, 403);
+  assert.equal((await http(windowUrl, { headers: { host: "evil.example:80", origin: origin } })).status, 403);
   // The server's own origin and name are accepted.
-  assert.equal((await http(viewerUrl, { headers: { origin } })).status, 200);
-  assert.equal((await http(viewerUrl, { headers: { host: `localhost:${new URL(viewerUrl).port}` } })).status, 200);
+  assert.equal((await http(windowUrl, { headers: { origin } })).status, 200);
+  assert.equal((await http(windowUrl, { headers: { host: `localhost:${new URL(windowUrl).port}` } })).status, 200);
   // And a refused request did not change anything: the choice endpoint wants JSON.
-  assert.equal((await http(`${viewerUrl}choice`, { method: "POST", headers: { "content-type": "text/plain" }, body: choose("canvas-2", "pg") })).status, 415);
+  assert.equal((await http(`${windowUrl}choice`, { method: "POST", headers: { "content-type": "text/plain" }, body: choose("canvas-2", "pg") })).status, 415);
 });
 
-test("the viewer sends no CORS permission to anyone", async () => {
-  const response = await http(viewerUrl, { headers: { origin: new URL(viewerUrl).origin } });
+test("the canvas window sends no CORS permission to anyone", async () => {
+  const response = await http(windowUrl, { headers: { origin: new URL(windowUrl).origin } });
   assert.equal(response.headers["access-control-allow-origin"], undefined);
-  const preflight = await http(`${viewerUrl}choice`, { method: "OPTIONS", headers: { origin: "http://evil.example", "access-control-request-method": "POST" } });
+  const preflight = await http(`${windowUrl}choice`, { method: "OPTIONS", headers: { origin: "http://evil.example", "access-control-request-method": "POST" } });
   assert.equal(preflight.status, 403);
 });
 
-test("await_choice: waits, then returns the choice made through the viewer", async () => {
+test("await_choice: waits, then returns the choice made through the canvas window", async () => {
   const shown = await client.call("show", { blocks: [decision()] });
   const surfaceId = shown.content[0].text.match(/as (canvas-\d+)\./)[1];
   assert.match(shown.content[0].text, new RegExp(`await_choice with surfaceId "${surfaceId}"`));
@@ -226,10 +226,10 @@ test("await_choice: waits, then returns the choice made through the viewer", asy
   const waiting = client.call("await_choice", { surfaceId });
   await new Promise((resolve) => setTimeout(resolve, 100));
 
-  const events = await openEvents(viewerUrl);
-  assert.equal(events.at(0).event, "surface", "a viewer that opens late is caught up");
+  const events = await openEvents(windowUrl);
+  assert.equal(events.at(0).event, "surface", "a canvas window that opens late is caught up");
 
-  const posted = await http(`${viewerUrl}choice`, { method: "POST", headers: { "content-type": "application/json", origin: new URL(viewerUrl).origin }, body: choose(surfaceId, "sqlite") });
+  const posted = await http(`${windowUrl}choice`, { method: "POST", headers: { "content-type": "application/json", origin: new URL(windowUrl).origin }, body: choose(surfaceId, "sqlite") });
   assert.equal(posted.status, 200);
 
   const result = await waiting;
@@ -241,13 +241,13 @@ test("await_choice: waits, then returns the choice made through the viewer", asy
 
   // It was told once; asking again says so, and the same question cannot be answered twice.
   assert.match((await client.call("await_choice", { surfaceId })).content[0].text, /already been answered/);
-  assert.equal((await http(`${viewerUrl}choice`, { method: "POST", headers: { "content-type": "application/json" }, body: choose(surfaceId, "pg") })).status, 409);
+  assert.equal((await http(`${windowUrl}choice`, { method: "POST", headers: { "content-type": "application/json" }, body: choose(surfaceId, "pg") })).status, 409);
 });
 
 test("await_choice: a choice made before the call is kept for it", async () => {
   const shown = await client.call("show", { blocks: [{ component: "Confirm", question: "Ship it now?", recommended: "stop" }] });
   const surfaceId = shown.content[0].text.match(/as (canvas-\d+)\./)[1];
-  const posted = await http(`${viewerUrl}choice`, {
+  const posted = await http(`${windowUrl}choice`, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ name: "confirm", surfaceId, sourceComponentId: "root", context: { choice: "proceed" } }),
@@ -267,7 +267,7 @@ test("await_choice: no answer in time says so, and is not an error", async () =>
   assert.equal(result.isError, false);
   assert.match(result.content[0].text, /^No choice yet: .* within 1 seconds\. The question is still on their canvas\./);
   // It can still be answered afterwards.
-  const posted = await http(`${viewerUrl}choice`, { method: "POST", headers: { "content-type": "application/json" }, body: choose(surfaceId, "pg") });
+  const posted = await http(`${windowUrl}choice`, { method: "POST", headers: { "content-type": "application/json" }, body: choose(surfaceId, "pg") });
   assert.equal(posted.status, 200);
   assert.match((await client.call("await_choice", { surfaceId })).content[0].text, /Postgres \[pg\] \(your recommendation\)/);
 });
@@ -285,7 +285,7 @@ test("await_choice: a bad surface, a surface with no question, and bad choices a
 
   const shown = await client.call("show", { blocks: [decision()] });
   const id = shown.content[0].text.match(/as (canvas-\d+)\./)[1];
-  const post = (body) => http(`${viewerUrl}choice`, { method: "POST", headers: { "content-type": "application/json" }, body });
+  const post = (body) => http(`${windowUrl}choice`, { method: "POST", headers: { "content-type": "application/json" }, body });
   assert.equal((await post(choose(id, "mongo"))).status, 409);
   assert.equal((await post(choose(id, "pg", "nope"))).status, 409);
   assert.equal((await post(choose("canvas-99", "pg"))).status, 409);

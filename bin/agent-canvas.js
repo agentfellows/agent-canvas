@@ -4,17 +4,17 @@
 //   agent-canvas mcp [--port N] [--outline]
 //
 // It speaks MCP on stdin and stdout, so only protocol may go to stdout; the
-// viewer's address and any logs go to stderr.
+// canvas window's address and any logs go to stderr.
 
 import { readFileSync } from "node:fs";
 import { runMcp } from "../server/index.js";
 
 const USAGE = `Usage: agent-canvas mcp [--port <number>] [--outline]
 
-Starts an MCP server on stdin and stdout, and a viewer for the canvases it
+Starts an MCP server on stdin and stdout, and a canvas window for the canvases it
 shows on 127.0.0.1 (its address is printed to stderr).
 
-  --port <number>  Serve the viewer on this port instead of a free one.
+  --port <number>  Serve the canvas window on this port instead of a free one.
   --outline        Offer the show tool with a short schema, for a client
                    whose model struggles with the full one.`;
 

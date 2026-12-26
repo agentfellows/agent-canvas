@@ -1,6 +1,6 @@
 // What the MCP server remembers: the surfaces the agent has shown, the
 // questions the person has answered, and the agent calls waiting for an
-// answer. The tools and the viewer both work through this one object.
+// answer. The tools and the canvas window both work through this one object.
 
 import { answer, choiceMessage, ChoiceError, questionsIn } from "../kit/index.js";
 
@@ -20,35 +20,35 @@ const MAX_WAIT_SECONDS = 600;
  */
 
 /**
- * Something the viewer should draw or update.
+ * Something the canvas window should draw or update.
  * @typedef {{ type: "surface", surfaceId: string, messages: Message[] }
- *   | { type: "settled", surfaceId: string, componentId: string, choice: string }} ViewerEvent
+ *   | { type: "settled", surfaceId: string, componentId: string, choice: string }} WindowEvent
  */
 
 export class Session {
-  /** @param {{ viewerUrl?: () => string | undefined }} [options] */
-  constructor({ viewerUrl = () => undefined } = {}) {
-    this.viewerUrl = viewerUrl;
+  /** @param {{ windowUrl?: () => string | undefined }} [options] */
+  constructor({ windowUrl = () => undefined } = {}) {
+    this.windowUrl = windowUrl;
     /** @type {Map<string, ShownSurface>} */
     this.surfaces = new Map();
     /** Failed `show` calls in a row; two in a row means the fallback. */
     this.failures = 0;
     this.addressGiven = false;
-    /** @type {Set<(event: ViewerEvent) => void>} */
+    /** @type {Set<(event: WindowEvent) => void>} */
     this.listeners = new Set();
     /** Calls to `await_choice` that are waiting. @type {Set<{ surfaceId: string, wake: () => void }>} */
     this.waiters = new Set();
   }
 
-  /** @param {(event: ViewerEvent) => void} listener @returns {() => void} Stops listening. */
+  /** @param {(event: WindowEvent) => void} listener @returns {() => void} Stops listening. */
   subscribe(listener) {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);
   }
 
-  /** What a viewer that just opened must be told, to catch up. @returns {ViewerEvent[]} */
+  /** What a canvas window that just opened must be told, to catch up. @returns {WindowEvent[]} */
   history() {
-    /** @type {ViewerEvent[]} */
+    /** @type {WindowEvent[]} */
     const events = [];
     for (const s of this.surfaces.values()) {
       events.push({ type: "surface", surfaceId: s.id, messages: s.messages });
@@ -57,7 +57,7 @@ export class Session {
     return events;
   }
 
-  /** @param {ViewerEvent} event */
+  /** @param {WindowEvent} event */
   #emit(event) {
     for (const listener of this.listeners) listener(event);
   }
@@ -88,10 +88,10 @@ export class Session {
     } else {
       lines.push(`Shown to the person on the canvas as ${surfaceId}.`);
     }
-    const address = this.viewerUrl();
+    const address = this.windowUrl();
     if (address && !this.addressGiven) {
       this.addressGiven = true;
-      lines.push(`The canvas is open at ${address} (tell the person to open it if they have not).`);
+      lines.push(`The canvas window is open at ${address} (tell the person to open it if they have not).`);
     }
     if (result.kind === "ok" && questionsIn(result.messages).length > 0) {
       lines.push(`It asks the person a question. Call await_choice with surfaceId "${surfaceId}" to receive their answer.`);
@@ -170,7 +170,7 @@ export class Session {
   }
 
   /**
-   * The person's choice, from the viewer.
+   * The person's choice, from the canvas window.
    * @param {CanvasAction} action What the canvas's `canvas-action` event carried.
    * @returns {string} The message the agent will receive.
    * @throws {ChoiceError} If the choice does not fit what was shown, or was already made.

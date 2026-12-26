@@ -34,7 +34,7 @@ export function scrub(text) {
   for (const word of WORDS) out = out.split(word).join("<local>");
   return out
     .replace(/(\/Users|\/home|\/private\/var|\/var\/folders)\/[^\s"'\\)]*/g, "<path>")
-    // The viewer's address carries a random token that is only good for one run.
+    // The canvas window's address carries a random token that is only good for one run.
     .replace(/(http:\/\/127\.0\.0\.1:)\d+\/[\w-]{20,}\//g, "$1<port>/<token>/")
     .replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, "<email>");
 }

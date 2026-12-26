@@ -4,13 +4,15 @@ This is the exit check of step 3 of [RFC 0001](../../docs/rfcs/0001-agent-result
 
 Each task is one try, so read the numbers as a first look and not as a rate. The catalog trial ran each task three times in each arm for that reason.
 
+A note on names: the page the server opens for the person is now called the canvas window. The records in `results/` were made before the rename and call it the viewer; they are left as they were.
+
 ## How it was run
 
 Both runs use the five tasks of [`../catalog-trial/tasks/`](../catalog-trial/tasks) (a team offsite as milestones, a database choice, an incident timeline, three laptops compared, a release checklist with a question). Each is given to the model as the user's message, with one line of system prompt, the same frame the trial used: "Answer by calling the canvas tools. Choose blocks that show the answer clearly." The kit's instructions reach the model through the MCP server's own `instructions`.
 
-The person is played by a small script. When a `show` result says the answer asks a question, the script waits 1.5 seconds and posts a choice to the viewer's `/choice` address with the token, as the page does when someone presses "Choose this". On the database task it takes the agent's recommendation. On the release task it goes against it: the agent recommends stopping, and the script chooses to go ahead, so the agent should be told "you recommended Stop". A run counts as a choice round trip only if the agent's `await_choice` call returned the kit's "You asked: ... The person chose: ..." message.
+The person is played by a small script. When a `show` result says the answer asks a question, the script waits 1.5 seconds and posts a choice to the canvas window's `/choice` address with the token, as the page does when someone presses "Choose this". On the database task it takes the agent's recommendation. On the release task it goes against it: the agent recommends stopping, and the script chooses to go ahead, so the agent should be told "you recommended Stop". A run counts as a choice round trip only if the agent's `await_choice` call returned the kit's "You asked: ... The person chose: ..." message.
 
-After each tool result the script takes a picture of the real viewer page at 1,200 pixels wide with headless Chromium. The last picture of a run is its final canvas.
+After each tool result the script takes a picture of the real canvas window page at 1,200 pixels wide with headless Chromium. The last picture of a run is its final canvas.
 
 **Claude Code** ([`run-claude.mjs`](run-claude.mjs)): one `claude -p` per task, in a fresh empty directory, with `--mcp-config` naming only `agent-canvas mcp`, `--strict-mcp-config`, `--tools ""` (no built-in tools at all), `--allowedTools` limited to the two canvas tools, `--model sonnet`, `--setting-sources project`, no slash commands and no saved session. The model that answered, as Claude Code reported it, was `claude-sonnet-5-6`. The script reads Claude Code's `stream-json` events for the tool calls, results, cost and time.
 
@@ -47,7 +49,7 @@ The five Claude Code runs cost $0.277 in all. The contact sheets, with every fin
 
 ## A short reading
 
-- **Claude Code drew every task on its first call,** with no repair and no fall-back. It called `show` once for the offsite, incident and laptops tasks. On the database and release tasks it showed a decision, called `await_choice`, received the choice through the viewer, and then showed a second canvas that followed from it: the setup steps for the chosen database, and an ordered plan for going ahead against its own advice. It also gave the viewer's address in its closing words, as the first `show` result suggests.
+- **Claude Code drew every task on its first call,** with no repair and no fall-back. It called `show` once for the offsite, incident and laptops tasks. On the database and release tasks it showed a decision, called `await_choice`, received the choice through the canvas window, and then showed a second canvas that followed from it: the setup steps for the chosen database, and an ordered plan for going ahead against its own advice. It also gave the canvas window's address in its closing words, as the first `show` result suggests.
 - **The choice made the round trip with Claude Code, against the recommendation too.** On the release task the script went against the agent's advice, and the agent received "The person chose: Go ahead [proceed] (you recommended Stop)." The local model never got through the two questions it was asked: on the release task it never drew a decision in either setting, and on the database task it drew one, the script answered, and the model ended its turn with a plain-text reply and never called `await_choice`. Its one round trip came on the laptops task, where it added a decision of its own after four refused or fallen-back attempts, called `await_choice`, and was told "The person chose: Vertex Studio 16 [vertex_studio_16] (you recommended Northwind Air 14)."
 - **The small model is where repair and fall-back earn their place, and where they are not enough.** In both settings it often sent `blocks` as a string that holds JSON and not as an array, and the string was often not valid JSON (brackets closed in the wrong order, which Ollama's parser then hands over as text). Other mistakes were a stray property such as `caption` on a `Timeline`, or `recommended` on an option. The errors named each one correctly and the model usually did not fix them in its second call. The fall-back then showed readable text and not a broken canvas, which is what it is for, but it is not what the person wanted.
 - **The full schema in the tool did a little better than the short one for this model:** two first-try canvases (database and incident) against one (incident), and the same number of fall-backs overall (three and three). One run per task cannot tell that apart from luck. The catalog trial saw the same model give 4 of 15 valid first tries on the nested form.
@@ -72,7 +74,7 @@ The final records and the contact sheets were made after the third change. The e
 ## Files
 
 - `run-claude.mjs`, `run-local.mjs`: the two runners. `report.mjs` builds the table and the contact sheets from the records.
-- `lib/`: the MCP client, the viewer helpers (open it in a browser, post a choice), the scripted person, the tally, the contact sheet, and the scrubber that takes local paths and personal names out of every committed record.
+- `lib/`: the MCP client, the canvas window helpers (open it in a browser, post a choice), the scripted person, the tally, the contact sheet, and the scrubber that takes local paths and personal names out of every committed record.
 - `results/claude-<task>.json`, `results/local-<task>.json`, `results/local-full-<task>.json`: one record per run, with the full transcript of tool calls and results.
 - `results/round-N/`: earlier runs of the local model, set aside.
 - `results/shots/`, `results/sheet-*.jpg`, `results/table.md`: the pictures and the table.

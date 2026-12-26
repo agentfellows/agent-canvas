@@ -1,4 +1,4 @@
-// The viewer page's script: receives the agent's surfaces from the server
+// The canvas window page's script: receives the agent's surfaces from the server
 // as they are shown, hands them to the renderer, and posts the person's
 // choices back. It never builds markup from anything the agent wrote; the
 // renderer sets every string as text.
