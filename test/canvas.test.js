@@ -168,7 +168,7 @@ test("reset() clears surfaces and remembered choices, and the canvas can be used
   const decision = (question) => flatten({ blocks: [{ component: "Decision", question, options: [{ id: "pg", title: "Postgres" }, { id: "lite", title: "SQLite" }], recommended: "pg", why: "Known." }] });
   const canvas = await canvasWith(decision("First?"));
   assert.equal(canvas.settle("root", "lite"), true);
-  assert.equal(canvas.settledFor("answer", "root"), "lite");
+  assert.deepEqual(canvas.settledFor("answer", "root"), { choice: "lite" });
   canvas.reset();
   assert.equal(all(canvas, ".surface").length, 0);
   assert.equal(canvas.toText(), "");

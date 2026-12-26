@@ -20,11 +20,14 @@ export class AgentCanvas extends HTMLElement {
      * Shows a choice made earlier, such as one the host remembered. The block
      * becomes read-only. No event is raised.
      * @param {string} componentId
-     * @param {string} choice An option's `id` for a Decision, `proceed` or `stop` for a Confirm.
+     * @param {string | ChoiceContext} choice What was answered: an option's `id` for a
+     *   Decision, `proceed` or `stop` for a Confirm, or the whole answer with its
+     *   note, as the `canvas-action` event carried it (`{ choice: null, declined: true }`
+     *   for "None of these").
      * @param {string} [surfaceId] Which surface; omit it to mean any.
-     * @returns {boolean} False if the choice is not one the block offers.
+     * @returns {boolean} False if the answer is not one the block offers.
      */
-    settle(componentId: string, choice: string, surfaceId?: string): boolean;
+    settle(componentId: string, choice: string | ChoiceContext, surfaceId?: string): boolean;
     /**
      * The answer as Markdown (the text form), as it stands now.
      * @returns {string}
@@ -34,21 +37,22 @@ export class AgentCanvas extends HTMLElement {
      * What a block should show as already chosen.
      * @param {string} surfaceId
      * @param {string} id
-     * @returns {string | undefined}
+     * @returns {ChoiceContext | undefined}
      */
-    settledFor(surfaceId: string, id: string): string | undefined;
+    settledFor(surfaceId: string, id: string): ChoiceContext | undefined;
     /**
      * Called by a block when the person chooses; not for a host (use `settle`).
      * Settles the block, raises the event, moves focus on.
      * @internal
      * @param {Surface} surface
      * @param {Component} component
-     * @param {string} choice
+     * @param {ChoiceContext} answer
      */
-    choose(surface: Surface, component: Component, choice: string): void;
+    choose(surface: Surface, component: Component, answer: ChoiceContext): void;
     #private;
 }
 export type Component = import("./types.js").Component;
+export type ChoiceContext = import("./types.js").ChoiceContext;
 export type Slot = {
     /**
      * The wrapper the block lives in.

@@ -37,7 +37,7 @@ export function Page({ messages }: { messages: Message[] }) {
 
   return (
     <div style={{ width: 360 }}>
-      <AgentCanvas ref={element} messages={messages} theme={theme} className="canvas" style={{ maxWidth: "100%" }} onChoice={(detail) => setLast(detail)} settled={{ decision_1: "pg" }} />
+      <AgentCanvas ref={element} messages={messages} theme={theme} className="canvas" style={{ maxWidth: "100%" }} onChoice={(detail) => setLast(detail)} settled={{ decision_1: "pg", decision_2: { choice: null, declined: true, note: "Not now." } }} />
       <AgentCanvas answer={shown} {...props} onChoice={(detail) => console.log(detail.name, detail.context.choice, detail.surfaceId)} />
       <AgentCanvas ref={streaming.ref} />
       <button onClick={() => streaming.receive(flatten(shown)[0])}>Send</button>

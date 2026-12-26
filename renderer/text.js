@@ -145,7 +145,7 @@ export function blockToText(c, surface, depth, placed) {
       const lines = [`**${toInlineMarkdown(str(c.question))}**`];
       if (str(c.consequence) !== "") lines.push(toMarkdown(str(c.consequence)));
       const advice = recommended === "proceed" || recommended === "stop" ? ` Recommended: ${recommended}.` : "";
-      lines.push(`Choose: proceed or stop.${advice}`);
+      lines.push(`Choose: proceed or stop.${advice} A short note may go with the answer.`);
       return lines.join("\n\n");
     }
     default:
@@ -237,6 +237,7 @@ function decisionText(c) {
   lines.push("");
   if (pick) lines.push(`Recommended: **${toInlineMarkdown(str(pick.title) || pick.id)}**.${why === "" ? "" : ` ${why}`}`);
   else if (why !== "") lines.push(why);
-  lines.push("", "Choose one option.");
+  // The canvas adds a way out to every decision, so the text form says so too.
+  lines.push("", "Choose one option, or none of these. A short note may go with the answer.");
   return lines.join("\n").replace(/\n{3,}/g, "\n\n");
 }

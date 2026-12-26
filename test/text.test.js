@@ -107,9 +107,9 @@ test("Decision lists options, marks the recommended one and asks the question", 
   assert.match(out, /- \*\*Postgres\*\* \(recommended\): Use the database we already run\./);
   assert.match(out, /  - Pros: Nothing new to operate/);
   assert.match(out, /  - Cons: Slower at high volume/);
-  assert.match(out, /- \*\*Redis\*\*\n/);
+  assert.match(out, /- \*\*Redis\*\*: Add a Redis service\./);
   assert.match(out, /Recommended: \*\*Postgres\*\*\. Your volume is low/);
-  assert.match(out, /Choose one option\.$/);
+  assert.match(out, /Choose one option, or none of these\. A short note may go with the answer\.$/);
 });
 
 test("Confirm gives the question, the consequence and the recommendation", () => {

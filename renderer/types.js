@@ -22,8 +22,8 @@
  * @property {string} surfaceId
  * @property {string} id The block's identifier.
  * @property {number} depth How many sections it sits inside.
- * @property {string | undefined} settled The choice already made, if any.
- * @property {(choice: string) => void} choose Tells the canvas the person chose.
+ * @property {ChoiceContext | undefined} settled The answer already given, if any.
+ * @property {(answer: ChoiceContext) => void} choose Tells the canvas the person answered.
  */
 
 /**
@@ -77,10 +77,17 @@
 /** The look of a canvas: its own dark, its own light, or the page's colors and font. @typedef {"dark" | "light" | "follow-page"} Theme */
 
 /**
- * What the `canvas-action` event carries in `detail` when the person chooses.
- * `context.choice` is an option's `id` for a Decision, and `proceed` or
- * `stop` for a Confirm.
- * @typedef {{ name: "decide" | "confirm", surfaceId: string, sourceComponentId: string, context: { choice: string } }} CanvasActionDetail
+ * A person's answer to a Decision or a Confirm: an option, or none of them,
+ * and optionally a short note in their own words. `choice` is an option's
+ * `id` for a Decision, and `proceed` or `stop` for a Confirm. "None of these"
+ * (a Decision only) has `choice: null` and `declined: true`. `note` is plain
+ * text, trimmed, at most 1,000 characters, and left out when empty.
+ * @typedef {{ choice: string, declined?: false, note?: string } | { choice: null, declined: true, note?: string }} ChoiceContext
+ */
+
+/**
+ * What the `canvas-action` event carries in `detail` when the person answers.
+ * @typedef {{ name: "decide" | "confirm", surfaceId: string, sourceComponentId: string, context: ChoiceContext }} CanvasActionDetail
  */
 
 export {};

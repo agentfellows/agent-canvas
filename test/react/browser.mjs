@@ -81,6 +81,28 @@ export async function reactChecks(browser, origin, failures) {
   await settle();
   expect((await run("window.__choices.length")) === 1 && !(await run("!!q('button')")), "settled shows a choice and raises no event");
 
+  // None of these with a note raises onChoice with the new shape; a settled prop takes the same shape.
+  await run("window.__app.setSettled(undefined); window.__app.setMessages([window.__messages.created])");
+  await settle();
+  await run("window.__app.setMessages(null)");
+  await settle();
+  await page.locator("agent-canvas input.note-input").fill("  Neither, thanks.  ");
+  await page.locator("agent-canvas button", { hasText: "None of these" }).click();
+  const declined = (await run("window.__choices")).at(-1);
+  expect(
+    (await run("window.__choices.length")) === 2 && declined.name === "decide" && declined.context.choice === null && declined.context.declined === true && declined.context.note === "Neither, thanks.",
+    `None of these with a note calls onChoice (got ${JSON.stringify(declined)})`,
+  );
+  expect((await run("document.querySelector('agent-canvas').toText()")).length > 0 && !(await run("!!q('button')")), "the declined block is settled");
+  await run("window.__app.setMessages([window.__messages.created])");
+  await settle();
+  await run("window.__app.setMessages(null); window.__app.setSettled({ decision_1: { choice: null, declined: true, note: 'Not now.' } })");
+  await settle();
+  expect(
+    (await run("window.__choices.length")) === 2 && (await run("q('.verdict').textContent")).includes("None of these") && (await run("q('.settled-note').textContent")).includes("Not now."),
+    "a settled prop with a decline and a note shows both, with no event",
+  );
+
   await page.close();
   return ran;
 }

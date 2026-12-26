@@ -20,6 +20,7 @@ import { planFeed } from "./feed.js";
 /** @typedef {import("../renderer/types.js").ShowAnswer} ShowAnswer */
 /** @typedef {import("../renderer/types.js").Theme} Theme */
 /** @typedef {import("../renderer/types.js").CanvasActionDetail} CanvasActionDetail */
+/** @typedef {import("../renderer/types.js").ChoiceContext} ChoiceContext */
 
 /**
  * @typedef {object} AgentCanvasProps
@@ -30,9 +31,11 @@ import { planFeed } from "./feed.js";
  *   takes, flattened with the kit's `flatten`. Ignored when `messages` is given.
  * @property {Theme} [theme] `dark` (the default), `light` or `follow-page`.
  * @property {(detail: CanvasActionDetail) => void} [onChoice] Called when the
- *   person chooses in a Decision or Confirm.
- * @property {Record<string, string>} [settled] Choices made earlier, by block
- *   id, shown as already chosen. It only adds choices; to clear them, replace `messages`.
+ *   person answers a Decision or Confirm. `detail.context` is
+ *   `{ choice, note? }`, or `{ choice: null, declined: true, note? }` for "None of these".
+ * @property {Record<string, string | ChoiceContext>} [settled] Answers given earlier, by block
+ *   id, shown as already answered: a plain option id, or the `context` of an earlier
+ *   `onChoice` (which keeps a decline and a note). It only adds answers; to clear them, replace `messages`.
  * @property {string} [className]
  * @property {import("react").CSSProperties} [style]
  */
@@ -74,7 +77,7 @@ export const AgentCanvas = forwardRef(function AgentCanvas({ messages, answer, t
     if (reset) canvas.reset();
     for (const message of add) canvas.receive(message);
     fed.current = list;
-    for (const [id, choice] of Object.entries(JSON.parse(settledKey))) canvas.settle(id, String(choice));
+    for (const [id, choice] of Object.entries(JSON.parse(settledKey))) canvas.settle(id, choice);
   }, [list, settledKey]);
 
   useEffect(() => {
@@ -98,12 +101,12 @@ export const AgentCanvas = forwardRef(function AgentCanvas({ messages, answer, t
  *   canvas.receive(message);
  *
  * Calls made before the component has mounted do nothing and return false.
- * @returns {{ ref: import("react").RefObject<AgentCanvasElement>, receive: (message: Message) => boolean, reset: () => void, settle: (componentId: string, choice: string) => boolean }}
+ * @returns {{ ref: import("react").RefObject<AgentCanvasElement>, receive: (message: Message) => boolean, reset: () => void, settle: (componentId: string, choice: string | ChoiceContext) => boolean }}
  */
 export function useAgentCanvas() {
   const ref = useRef(/** @type {AgentCanvasElement | null} */ (null));
   const receive = useCallback((/** @type {Message} */ message) => ref.current?.receive(message) ?? false, []);
   const reset = useCallback(() => ref.current?.reset(), []);
-  const settle = useCallback((/** @type {string} */ id, /** @type {string} */ choice) => ref.current?.settle(id, choice) ?? false, []);
+  const settle = useCallback((/** @type {string} */ id, /** @type {string | ChoiceContext} */ choice) => ref.current?.settle(id, choice) ?? false, []);
   return { ref, receive, reset, settle };
 }

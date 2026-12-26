@@ -15,12 +15,14 @@
 // radio button they are on stays put while the rest of an answer streams in.
 
 import { BLOCKS } from "./blocks/index.js";
+import { readContext } from "./choice-context.js";
 import { h, srOnly, str } from "./dom.js";
 import { stylesheetText } from "./styles.js";
 import { childIds, Store, Surface } from "./surface.js";
 import { blockToText, storeToText } from "./text.js";
 
 /** @typedef {import("./types.js").Component} Component */
+/** @typedef {import("./types.js").ChoiceContext} ChoiceContext */
 
 /** What a Decision or Confirm raises, by block name. */
 const ACTION_NAMES = { Decision: "decide", Confirm: "confirm" };
@@ -73,7 +75,7 @@ export class AgentCanvas extends Base {
   #store = new Store();
   /** The drawn surfaces, by id. @type {Map<string, SurfaceView>} */
   #views = new Map();
-  /** Choices already made: `surfaceId/blockId` (or `any/blockId`) -> choice. @type {Map<string, string>} */
+  /** Choices already made: `surfaceId/blockId` (or `any/blockId`) -> answer. @type {Map<string, ChoiceContext>} */
   #settled = new Map();
   /** @type {HTMLElement} */
   #surfaces;
@@ -145,22 +147,27 @@ export class AgentCanvas extends Base {
    * Shows a choice made earlier, such as one the host remembered. The block
    * becomes read-only. No event is raised.
    * @param {string} componentId
-   * @param {string} choice An option's `id` for a Decision, `proceed` or `stop` for a Confirm.
+   * @param {string | ChoiceContext} choice What was answered: an option's `id` for a
+   *   Decision, `proceed` or `stop` for a Confirm, or the whole answer with its
+   *   note, as the `canvas-action` event carried it (`{ choice: null, declined: true }`
+   *   for "None of these").
    * @param {string} [surfaceId] Which surface; omit it to mean any.
-   * @returns {boolean} False if the choice is not one the block offers.
+   * @returns {boolean} False if the answer is not one the block offers.
    */
   settle(componentId, choice, surfaceId) {
+    const answer = readContext(choice);
+    if (answer === null) return false;
     const targets = surfaceId ? [surfaceId] : [...this.#store.surfaces.keys()].filter((id) => this.#store.surfaces.get(id)?.components.has(componentId));
     // A choice for a block not yet sent waits for it, under the any-surface key.
     if (targets.length === 0) {
-      this.#settled.set(`any/${componentId}`, choice);
+      this.#settled.set(`any/${componentId}`, answer);
       return true;
     }
     let ok = false;
     for (const id of targets) {
       const component = this.#store.surfaces.get(id)?.components.get(componentId);
-      if (component && !validChoice(component, choice)) continue;
-      this.#settled.set(`${id}/${componentId}`, choice);
+      if (component && !validChoice(component, answer)) continue;
+      this.#settled.set(`${id}/${componentId}`, answer);
       this.#views.get(id)?.render();
       ok = true;
     }
@@ -179,7 +186,7 @@ export class AgentCanvas extends Base {
    * What a block should show as already chosen.
    * @param {string} surfaceId
    * @param {string} id
-   * @returns {string | undefined}
+   * @returns {ChoiceContext | undefined}
    */
   settledFor(surfaceId, id) {
     return this.#settled.get(`${surfaceId}/${id}`) ?? this.#settled.get(`any/${id}`);
@@ -191,12 +198,13 @@ export class AgentCanvas extends Base {
    * @internal
    * @param {Surface} surface
    * @param {Component} component
-   * @param {string} choice
+   * @param {ChoiceContext} answer
    */
-  choose(surface, component, choice) {
+  choose(surface, component, answer) {
     const name = ACTION_NAMES[/** @type {"Decision"} */ (component.component)];
-    if (!name || !validChoice(component, choice) || this.settledFor(surface.id, component.id) !== undefined) return;
-    this.#settled.set(`${surface.id}/${component.id}`, choice);
+    const context = readContext(answer);
+    if (!name || context === null || !validChoice(component, context) || this.settledFor(surface.id, component.id) !== undefined) return;
+    this.#settled.set(`${surface.id}/${component.id}`, context);
     const view = this.#views.get(surface.id);
     view?.render();
     // The button the person pressed is gone; put focus where they can read the result.
@@ -206,7 +214,7 @@ export class AgentCanvas extends Base {
       new CustomEvent("canvas-action", {
         bubbles: true,
         composed: true, // composed lets it cross the shadow root to the page
-        detail: { name, surfaceId: surface.id, sourceComponentId: component.id, context: { choice } },
+        detail: { name, surfaceId: surface.id, sourceComponentId: component.id, context },
       }),
     );
   }
@@ -221,13 +229,16 @@ export class AgentCanvas extends Base {
 }
 
 /**
+ * Whether the block offers this answer. "None of these" is offered by every
+ * Decision, and by no Confirm, which keeps Proceed and Stop.
  * @param {Component} component
- * @param {string} choice
+ * @param {ChoiceContext} answer
  */
-function validChoice(component, choice) {
-  if (component.component === "Confirm") return choice === "proceed" || choice === "stop";
+function validChoice(component, answer) {
+  if (answer.choice === null) return component.component === "Decision";
+  if (component.component === "Confirm") return answer.choice === "proceed" || answer.choice === "stop";
   if (component.component === "Decision") {
-    return Array.isArray(component.options) && component.options.some((/** @type {any} */ o) => o?.id === choice);
+    return Array.isArray(component.options) && component.options.some((/** @type {any} */ o) => o?.id === answer.choice);
   }
   return false;
 }
@@ -304,7 +315,7 @@ class SurfaceView {
     const settled = this.canvas.settledFor(this.surface.id, id);
     // A section is redrawn when its own data changes; its children are placed below.
     const own = component.component === "Section" ? { ...component, children: undefined } : component;
-    const sig = `${depth}|${settled ?? ""}|${JSON.stringify(own)}`;
+    const sig = `${depth}|${settled ? JSON.stringify(settled) : ""}|${JSON.stringify(own)}`;
     if (slot.sig !== sig) {
       const isNew = slot.sig === null;
       const built = draw(component, {
@@ -312,7 +323,7 @@ class SurfaceView {
         id,
         depth,
         settled,
-        choose: (choice) => this.canvas.choose(this.surface, component, choice),
+        choose: (answer) => this.canvas.choose(this.surface, component, answer),
       });
       slot.el.replaceChildren(built.el);
       slot.el.setAttribute("data-block", component.component);

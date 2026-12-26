@@ -292,6 +292,16 @@ button.button:hover:not(:disabled) { background: var(--canvas-surface-alt); }
 button.button.primary { background: var(--canvas-accent); color: var(--canvas-accent-text); border-color: var(--canvas-accent); }
 button.button.primary:hover:not(:disabled) { background: color-mix(in srgb, var(--canvas-accent) 88%, var(--canvas-text)); }
 button.button:disabled { cursor: not-allowed; opacity: 0.55; }
+.note { display: flex; flex-direction: column; gap: ${u(1)}; margin-top: ${u(4)}; }
+.note label { font-size: 0.875em; color: var(--canvas-text-muted); }
+.note-input {
+  font: inherit; color: inherit; width: 100%; box-sizing: border-box; min-height: 2.5rem; padding: ${u(2)} ${u(3)};
+  background: var(--canvas-surface); border: 1px solid var(--canvas-border-strong); border-radius: var(--canvas-radius-sm);
+}
+.note-input:focus-visible { outline: 2px solid var(--canvas-focus); outline-offset: 2px; }
+.confirm .note { margin: 0 0 ${u(3)}; }
+.settled-note { margin: 0 0 ${u(3)}; color: var(--canvas-text-muted); white-space: pre-wrap; overflow-wrap: anywhere; }
+.note-label { font-weight: 600; color: var(--canvas-text); }
 .confirm-actions { display: flex; flex-wrap: wrap; gap: ${u(3)}; }
 .confirm-choice { display: flex; flex-direction: column; align-items: flex-start; gap: ${u(1)}; }
 

@@ -46,7 +46,11 @@ function inspectPage() {
   // Elements an agent's string must never become.
   const banned = "img,script,iframe,object,embed,link,video,audio,form,base,meta,b,i,u,h1,font,center,marquee,textarea,select,[src],[srcset],[formaction],[xlink\\:href]";
   for (const el of root.querySelectorAll(banned)) problems.push(`a <${el.localName}> exists, which no block makes`);
-  for (const el of root.querySelectorAll("input")) if (el.getAttribute("type") !== "radio") problems.push("an input that is not a radio button");
+  // The only inputs are the options' radio buttons and the one note field of a decision or confirmation.
+  for (const el of root.querySelectorAll("input")) {
+    const ok = el.getAttribute("type") === "radio" || (el.getAttribute("type") === "text" && el.classList.contains("note-input"));
+    if (!ok) problems.push("an input that is neither a radio button nor a note field");
+  }
   for (const el of root.querySelectorAll("*")) {
     for (const attr of el.getAttributeNames()) if (attr.startsWith("on")) problems.push(`<${el.localName}> has the event attribute ${attr}`);
   }
@@ -206,6 +210,60 @@ async function interactions(browser) {
   sent = await events();
   expect(sent.length === 1 && sent[0].context.choice === "redis", `Enter sends the chosen option (got ${JSON.stringify(sent)})`);
 
+  // None of these, with a note, using the keyboard only: the radio group, the note, "Choose this", then "None of these".
+  await open("example-decision");
+  const focused = () => page.evaluate("document.querySelector('agent-canvas').shadowRoot.activeElement?.textContent?.trim() || document.querySelector('agent-canvas').shadowRoot.activeElement?.className || ''");
+  await page.keyboard.press("Tab"); // into the options
+  await page.keyboard.press("Tab"); // the note field
+  expect((await focused()) === "note-input", "Tab reaches the note field after the options");
+  await page.keyboard.type("  Neither, we will keep what we have.  ");
+  await page.keyboard.press("Tab");
+  expect((await focused()) === "Choose this", "then the choose button");
+  await page.keyboard.press("Tab");
+  expect((await focused()) === "None of these", "then None of these, reachable by keyboard");
+  expect((await events()).length === 0, "typing a note sends nothing");
+  await page.keyboard.press("Enter");
+  sent = await events();
+  expect(
+    sent.length === 1 && sent[0].name === "decide" && sent[0].sourceComponentId === "root" && sent[0].context.choice === null && sent[0].context.declined === true && sent[0].context.note === "Neither, we will keep what we have.",
+    `None of these sends the decline with the trimmed note (got ${JSON.stringify(sent)})`,
+  );
+  expect((await page.locator("agent-canvas button").count()) === 0, "the declined decision has no buttons");
+  expect(await page.evaluate("q('.verdict').textContent.includes('None of these')"), "the settled view shows the decline");
+  expect(await page.evaluate("q('.settled-note').textContent === 'Your note: Neither, we will keep what we have.'"), "the settled view shows the note");
+  expect((await page.locator("agent-canvas .option.chosen").count()) === 0, "no option is marked chosen");
+
+  // None of these with the mouse and no note: the event has no note at all, and a note with markup stays text.
+  await open("example-decision");
+  await page.locator("agent-canvas button", { hasText: "None of these" }).click();
+  sent = await events();
+  expect(sent.length === 1 && sent[0].context.declined === true && !("note" in sent[0].context), `a decline without a note has no note key (got ${JSON.stringify(sent)})`);
+  await open("example-decision");
+  await page.locator("agent-canvas input.note-input").fill('<img src=x onerror="window.__pwned=1"> <b>bold</b>');
+  await page.locator("agent-canvas button", { hasText: "Choose this" }).click();
+  sent = await events();
+  expect(sent[0].context.choice === "pg" && sent[0].context.note === '<img src=x onerror="window.__pwned=1"> <b>bold</b>', "a note goes with a chosen option, exactly as written");
+  expect(await page.evaluate("!window.__pwned && !q('.settled-note img') && !q('.settled-note b') && q('.settled-note').textContent.includes('<b>bold</b>')"), "a note that looks like markup is shown as text");
+
+  // The decline is quiet: a secondary button, placed after the options and after the primary one.
+  await open("example-decision");
+  expect(await page.evaluate("!q('button.button.primary + button').classList.contains('primary') && q('button.button.primary + button').textContent === 'None of these'"), "None of these follows the primary button in the secondary style");
+  expect(await page.evaluate("getComputedStyle(q('.note label')).textTransform === 'none'"), "the note's label is not set in capitals");
+
+  // The host owns every effect: a link only opens in a new tab, and nothing but a decision or a confirmation raises an action.
+  await open("example-text");
+  expect(await page.evaluate("[...document.querySelector('agent-canvas').shadowRoot.querySelectorAll('a')].every((a) => a.target === '_blank' && /noopener/.test(a.rel))"), "links open in a new tab, without the page's context");
+  await page.evaluate("for (const el of document.querySelector('agent-canvas').shadowRoot.querySelectorAll('button, a')) el.addEventListener('click', (e) => e.preventDefault())");
+  expect((await events()).length === 0, "a block that is not a decision raises no action");
+
+  // Confirm, with a note.
+  await open("example-confirm");
+  await page.locator("agent-canvas input.note-input").fill("Wait for Monday.");
+  await page.locator("agent-canvas button", { hasText: "Stop" }).click();
+  sent = await events();
+  expect(sent.length === 1 && sent[0].context.choice === "stop" && sent[0].context.note === "Wait for Monday.", `a Confirm sends its note (got ${JSON.stringify(sent)})`);
+  expect((await page.locator("agent-canvas button", { hasText: "None of these" }).count()) === 0, "a Confirm has no None of these");
+
   // Confirm.
   await open("example-confirm");
   await page.locator("agent-canvas button", { hasText: "Proceed" }).click();
@@ -216,6 +274,9 @@ async function interactions(browser) {
   await open("example-decision");
   await page.evaluate("document.querySelector('agent-canvas').settle('root', 'redis')");
   expect((await events()).length === 0 && (await page.locator("agent-canvas button").count()) === 0, "settle() shows a choice and raises no event");
+  await open("example-decision");
+  await page.evaluate("document.querySelector('agent-canvas').settle('root', { choice: null, declined: true, note: 'Not now.' })");
+  expect((await events()).length === 0 && (await page.evaluate("q('.verdict').textContent.includes('None of these') && q('.settled-note').textContent.includes('Not now.')")), "settle() takes a decline with a note");
 
   // Container queries follow the canvas, not the window: a 340px column on a 1,200px window.
   await open("example-table");
