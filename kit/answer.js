@@ -121,8 +121,10 @@ export function salvage(input) {
 
   const text = paragraphs.join("\n\n").trim();
   if (text === "") return EMPTY_FALLBACK;
-  // A Text block holds at most LIMITS.string characters.
-  return text.length > LIMITS.string ? `${text.slice(0, LIMITS.string - 1)}…` : text;
+  // A Text block holds at most LIMITS.string characters, counted as the
+  // schema counts them: whole characters, so an emoji is one.
+  const characters = [...text];
+  return characters.length > LIMITS.string ? `${characters.slice(0, LIMITS.string - 1).join("")}…` : text;
 }
 
 /**
