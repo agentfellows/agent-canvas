@@ -10,13 +10,25 @@
 // properties reach into the shadow DOM, so no more is needed. (Setting them
 // on an ancestor, such as `body`, does not work: the theme sets each token
 // on the element, which hides what it would inherit.)
-// The renderer ships three themes, chosen by the `theme` attribute:
+// The renderer ships three themes, chosen by the `theme` attribute. The
+// default is the look of agentfellows.dev: near-black and white with soft
+// greys, serif headings, and five muted accents (blue, gold, green, clay and
+// violet) that each have one job.
 //
-//   light         fixed light colours.
-//   dark          fixed dark colours.
-//   follow-page   the default. Takes the page's font and text colour, and
-//                 draws surfaces, borders and tints as shades of that text
-//                 colour (`currentColor`), so it suits a light or a dark page.
+//   dark          the default. The site's dark mode.
+//   light         the site's light mode.
+//   follow-page   takes the page's font and text colour, paints no background
+//                 of its own, and draws surfaces, borders and tints as shades
+//                 of that text colour (`currentColor`), for a host that wants
+//                 the canvas to melt into its own look.
+//
+// The canvas downloads no fonts (it fetches nothing at all). It names the
+// site's fonts first, Figtree for text and JetBrains Mono for code, and uses
+// them when the page has loaded them; otherwise the system's fonts stand in.
+//
+// The fixed themes paint the canvas's own background and pad it, so the
+// canvas reads on any page. To blend it into a page of the same colour, set
+// `--canvas-background: transparent; --canvas-padding: 0;`.
 //
 // For finer changes, each main part of a block also has a `part` name, so a
 // host can write `agent-canvas::part(callout) { ... }`.
@@ -27,9 +39,12 @@
  */
 export const TOKENS = {
   "--canvas-font": "Font family of all text.",
+  "--canvas-font-heading": "Font family of section titles and questions.",
   "--canvas-font-mono": "Font family of code.",
   "--canvas-font-size": "Body text size. Smaller and larger text is a multiple of it.",
   "--canvas-line-height": "Line height of body text.",
+  "--canvas-background": "Background of the canvas itself. Transparent lets the page show through.",
+  "--canvas-padding": "Space between the canvas's edge and its blocks.",
   "--canvas-text": "Text colour.",
   "--canvas-text-muted": "Secondary text: labels, hints, captions.",
   "--canvas-surface": "Cards and panels.",
@@ -64,18 +79,24 @@ export const TOKENS = {
 
 const SYSTEM_FONT =
   'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
-const MONO_FONT = 'ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace';
+const TEXT_FONT = `"Figtree", ${SYSTEM_FONT}`;
+const HEADING_FONT = '"Iowan Old Style", "Charter", "Newsreader", "New York", Georgia, serif';
+const MONO_FONT = '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace';
 
 /** The values that do not change with the colour scheme. */
 export const SHARED = {
-  "--canvas-font": SYSTEM_FONT,
+  "--canvas-font": TEXT_FONT,
+  "--canvas-font-heading": HEADING_FONT,
   "--canvas-font-mono": MONO_FONT,
   "--canvas-font-size": "15px",
-  "--canvas-line-height": "1.5",
+  "--canvas-line-height": "1.55",
+  "--canvas-padding": "calc(var(--canvas-space) * 5)",
   "--canvas-radius": "12px",
   "--canvas-radius-sm": "8px",
   "--canvas-space": "0.25rem",
   "--canvas-transition": "120ms",
+  // The site draws flat: borders, no shadows.
+  "--canvas-shadow": "none",
 };
 
 /** A wash of a colour over a surface: how tinted backgrounds are made. */
@@ -99,74 +120,79 @@ function toneTokens(tones, base, percent) {
   return out;
 }
 
-/** Fixed light colours. Pairs were checked for WCAG AA by `test/theme.test.js`. */
-export const LIGHT = {
-  "--canvas-text": "#1a2230",
-  "--canvas-text-muted": "#515c6e",
-  "--canvas-surface": "#ffffff",
-  "--canvas-surface-alt": "#f2f4f8",
-  "--canvas-surface-solid": "#ffffff",
-  "--canvas-border": "#dde1e9",
-  "--canvas-border-strong": "#7a8699",
-  "--canvas-accent": "#2a4fd0",
-  "--canvas-accent-text": "#ffffff",
-  "--canvas-accent-ink": "#2a4fd0",
-  "--canvas-accent-soft": "#eaeffd",
-  "--canvas-focus": "#2a4fd0",
+/**
+ * The site's dark mode, and the canvas's default. Ground, paper and greys
+ * are the site's own; the primary button is white with dark text, as on the
+ * site; links are the site's blue. Pairs are checked for WCAG AA by
+ * `test/theme.test.js`.
+ */
+export const DARK = {
+  "--canvas-background": "#0C0C0C",
+  "--canvas-text": "#F6F6F6",
+  "--canvas-text-muted": "#A6A6A6",
+  "--canvas-surface": "#151515",
+  "--canvas-surface-alt": "#1E1E1E",
+  "--canvas-surface-solid": "#0C0C0C",
+  "--canvas-border": "#2E2E2E",
+  "--canvas-border-strong": "#8A8A8A",
+  "--canvas-accent": "#F6F6F6",
+  "--canvas-accent-text": "#111111",
+  "--canvas-accent-ink": "#79B8DE",
+  "--canvas-accent-soft": "#242424",
+  "--canvas-focus": "#79B8DE",
   ...toneTokens(
     {
-      info: ["#1f66b8", "#174f91"],
-      success: ["#1a7f46", "#126237"],
-      warning: ["#b25e00", "#7f4400"],
-      danger: ["#c42b2b", "#a01f1f"],
+      info: ["#79B8DE", "#79B8DE"],
+      success: ["#7CC9A0", "#7CC9A0"],
+      warning: ["#E0B04A", "#E0B04A"],
+      danger: ["#E8956A", "#E8956A"],
     },
     "var(--canvas-surface)",
-    11,
+    12,
   ),
-  "--canvas-series-1": "#2a4fd0",
-  "--canvas-series-2": "#c8470d",
-  "--canvas-series-3": "#1a7f46",
-  "--canvas-series-4": "#9a33b3",
-  "--canvas-series-5": "#0b6f83",
-  "--canvas-series-6": "#a37b00",
-  "--canvas-series-7": "#c2255c",
-  "--canvas-series-8": "#586275",
-  "--canvas-shadow": "0 1px 2px rgb(20 30 50 / 8%), 0 4px 12px rgb(20 30 50 / 6%)",
+  "--canvas-series-1": "#79B8DE",
+  "--canvas-series-2": "#E0B04A",
+  "--canvas-series-3": "#7CC9A0",
+  "--canvas-series-4": "#E8956A",
+  "--canvas-series-5": "#B7A6EA",
+  "--canvas-series-6": "#A6A6A6",
+  "--canvas-series-7": "#E4E4E4",
+  "--canvas-series-8": "#6E6E6E",
 };
 
-/** Fixed dark colours, checked the same way. */
-export const DARK = {
-  "--canvas-text": "#e7ebf2",
-  "--canvas-text-muted": "#a6b1c2",
-  "--canvas-surface": "#171d28",
-  "--canvas-surface-alt": "#1f2733",
-  "--canvas-surface-solid": "#171d28",
-  "--canvas-border": "#2d3748",
-  "--canvas-border-strong": "#7d8aa0",
-  "--canvas-accent": "#8aa4ff",
-  "--canvas-accent-text": "#0b1226",
-  "--canvas-accent-ink": "#a9bcff",
-  "--canvas-accent-soft": "#212c4d",
-  "--canvas-focus": "#a9bcff",
+/** The site's light mode, checked the same way. */
+export const LIGHT = {
+  "--canvas-background": "#FAFAFA",
+  "--canvas-text": "#111111",
+  "--canvas-text-muted": "#5E5E5E",
+  "--canvas-surface": "#FFFFFF",
+  "--canvas-surface-alt": "#F0F0F0",
+  "--canvas-surface-solid": "#FAFAFA",
+  "--canvas-border": "#E2E2E2",
+  "--canvas-border-strong": "#8A8A8A",
+  "--canvas-accent": "#111111",
+  "--canvas-accent-text": "#FFFFFF",
+  "--canvas-accent-ink": "#22698F",
+  "--canvas-accent-soft": "#F0F0F0",
+  "--canvas-focus": "#22698F",
   ...toneTokens(
     {
-      info: ["#68a8f5", "#9cc6fa"],
-      success: ["#46bf78", "#82dca8"],
-      warning: ["#eca43a", "#f6c47c"],
-      danger: ["#f77a7a", "#ffa5a5"],
+      info: ["#22698F", "#22698F"],
+      success: ["#28724D", "#28724D"],
+      warning: ["#855F00", "#855F00"],
+      danger: ["#A44B16", "#A44B16"],
     },
     "var(--canvas-surface)",
-    16,
+    9,
   ),
-  "--canvas-series-1": "#8aa4ff",
-  "--canvas-series-2": "#ff9f5c",
-  "--canvas-series-3": "#5fd08b",
-  "--canvas-series-4": "#d68ef2",
-  "--canvas-series-5": "#4fd1e0",
-  "--canvas-series-6": "#f2cb55",
-  "--canvas-series-7": "#ff7fab",
-  "--canvas-series-8": "#a6b1c2",
-  "--canvas-shadow": "0 1px 2px rgb(0 0 0 / 30%), 0 4px 12px rgb(0 0 0 / 25%)",
+  "--canvas-series-1": "#22698F",
+  "--canvas-series-2": "#855F00",
+  "--canvas-series-3": "#28724D",
+  "--canvas-series-4": "#A44B16",
+  "--canvas-series-5": "#6748AD",
+  "--canvas-series-6": "#5E5E5E",
+  "--canvas-series-7": "#2A2A2A",
+  "--canvas-series-8": "#8A8A8A",
 };
 
 /**
@@ -177,7 +203,10 @@ export const DARK = {
  */
 export const FOLLOW_PAGE = {
   "--canvas-font": "inherit",
+  "--canvas-font-heading": "inherit",
   "--canvas-font-size": "inherit",
+  "--canvas-background": "transparent",
+  "--canvas-padding": "0",
   "--canvas-text": "currentColor",
   "--canvas-text-muted": "color-mix(in srgb, currentColor 72%, transparent)",
   "--canvas-surface": "color-mix(in srgb, currentColor 5%, transparent)",
@@ -222,18 +251,18 @@ function rule(selector, tokens) {
 }
 
 /**
- * The CSS that sets the tokens for the three themes. Follow-page is the
- * default, so a canvas with no `theme` attribute, or an unknown one, follows
- * the page.
+ * The CSS that sets the tokens for the three themes. Dark, the site's look,
+ * is the default, so a canvas with no `theme` attribute, or an unknown one,
+ * is dark.
  * @returns {string}
  */
 export function themeCss() {
   return [
-    rule(":host", { ...SHARED, ...FOLLOW_PAGE }),
-    rule(':host([theme="light"])', { ...LIGHT, "--canvas-font-size": SHARED["--canvas-font-size"], "--canvas-font": SHARED["--canvas-font"] }),
-    rule(':host([theme="dark"])', { ...DARK, "--canvas-font-size": SHARED["--canvas-font-size"], "--canvas-font": SHARED["--canvas-font"] }),
+    rule(":host", { ...SHARED, ...DARK }),
+    rule(':host([theme="light"])', LIGHT),
+    rule(':host([theme="follow-page"])', FOLLOW_PAGE),
     // The system accent colour, where the browser offers one, suits a page-following theme.
-    `@supports (color: AccentColor) {\n  :host(:not([theme="light"]):not([theme="dark"])) {\n    --canvas-accent: AccentColor;\n    --canvas-accent-text: AccentColorText;\n    --canvas-accent-ink: color-mix(in srgb, AccentColor 62%, currentColor);\n    --canvas-accent-soft: color-mix(in srgb, AccentColor 14%, transparent);\n  }\n}`,
+    `@supports (color: AccentColor) {\n  :host([theme="follow-page"]) {\n    --canvas-accent: AccentColor;\n    --canvas-accent-text: AccentColorText;\n    --canvas-accent-ink: color-mix(in srgb, AccentColor 62%, currentColor);\n    --canvas-accent-soft: color-mix(in srgb, AccentColor 14%, transparent);\n  }\n}`,
     "@media (prefers-reduced-motion: reduce) {\n  :host { --canvas-transition: 0s; }\n}",
   ].join("\n\n");
 }

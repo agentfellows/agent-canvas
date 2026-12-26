@@ -11,7 +11,7 @@ The design is [RFC 0001](docs/rfcs/0001-agent-results-on-a-canvas.md). It is par
 ## What exists now
 
 - **A catalog of fourteen result blocks:** callouts, tags and highlights; tables, charts and key facts; steps, timelines, milestones and progress; decisions and confirmations, with the agent's recommendation. It is JSON Schema in [`catalog/`](catalog), with instructions that teach an agent when to use each block.
-- **A renderer** in [`renderer/`](renderer): the `<agent-canvas>` web component, with plain ES modules, no build step and no run-time dependencies. It takes A2UI messages, draws the blocks as they arrive, and follows the width of its container (a timeline runs across a wide canvas and down a narrow one, a table becomes labelled cards in a chat pane). Three themes (`light`, `dark`, and `follow-page`, the default) are sets of `--canvas-*` CSS custom properties, listed in [`renderer/theme.js`](renderer/theme.js). Charts are drawn as SVG by the renderer itself.
+- **A renderer** in [`renderer/`](renderer): the `<agent-canvas>` web component, with plain ES modules, no build step and no run-time dependencies. It takes A2UI messages, draws the blocks as they arrive, and follows the width of its container (a timeline runs across a wide canvas and down a narrow one, a table becomes labelled cards in a chat pane). Its default look is agentfellows.dev's: near-black and white with soft greys, serif headings, and five muted accents, in `dark` (the default) and `light`. A third theme, `follow-page`, takes the page's own font and colours. Every colour, font and space is a `--canvas-*` CSS custom property, all listed in [`renderer/theme.js`](renderer/theme.js), so a host can give the canvas its own colours. Charts are drawn as SVG by the renderer itself.
 - **Decisions that come back:** a `Decision` or `Confirm` marks and preselects the recommended option, sends nothing until the person chooses, then raises a `canvas-action` event and shows the choice as settled.
 - **The text form:** `toText(messages)` gives any answer as Markdown, for logs, email and hosts without the renderer.
 - **A first piece of the kit:** `flatten` turns the nested answer an agent writes (`catalog/show.json`) into A2UI messages.
@@ -20,7 +20,7 @@ The design is [RFC 0001](docs/rfcs/0001-agent-results-on-a-canvas.md). It is par
 ### Using the renderer
 
 ```html
-<agent-canvas theme="follow-page"></agent-canvas>
+<agent-canvas></agent-canvas> <!-- dark by default; theme="light" or "follow-page" -->
 <script type="module">
   import "./renderer/canvas.js"; // defines <agent-canvas>
   import { flatten } from "./renderer/kit/flatten.js";

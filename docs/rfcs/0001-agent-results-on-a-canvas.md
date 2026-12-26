@@ -73,7 +73,7 @@ The catalog also carries A2UI's `instructions`: a page that tells an agent when 
 The renderer is a set of web components, so it works in React, Vue, Svelte, a plain page or a desktop shell, with no framework of its own.
 
 ```html
-<agent-canvas theme="follow-page"></agent-canvas>
+<agent-canvas></agent-canvas> <!-- dark by default; theme="light" or "follow-page" -->
 <script type="module">
   import "agent-canvas/canvas.js";
   const canvas = document.querySelector("agent-canvas");
@@ -82,7 +82,7 @@ The renderer is a set of web components, so it works in React, Vue, Svelte, a pl
 </script>
 ```
 
-- **Themes.** Every colour, font, corner radius and space comes from a CSS custom property, such as `--canvas-text`, `--canvas-surface`, `--canvas-accent`, `--canvas-warning` or `--canvas-radius`. A theme is a stylesheet that sets them. The renderer ships three: `light`, `dark`, and `follow-page`, which takes the page's own font and colours. Custom properties reach inside the components' shadow DOM, and each part of a block is exposed with `::part` for hosts that want to restyle more.
+- **Themes.** Every colour, font, corner radius and space comes from a CSS custom property, such as `--canvas-text`, `--canvas-surface`, `--canvas-accent`, `--canvas-warning` or `--canvas-radius`. A theme is a stylesheet that sets them. The renderer ships three. The default, `dark`, and its partner `light` are the look of agentfellows.dev: near-black and white with soft greys, serif headings, and five muted accents that each have one job. `follow-page` takes the page's own font and colours. A host that wants other colours sets the tokens listed in `renderer/theme.js`. Custom properties reach inside the components' shadow DOM, and each part of a block is exposed with `::part` for hosts that want to restyle more.
 - **Fitting the container.** The canvas is a CSS container, and each block lays itself out with `@container` queries against the width it is given. A timeline runs across a wide canvas and down a narrow one; a table becomes a list of labelled rows in a narrow chat pane; a chart's SVG scales to its width.
 - **Streaming.** Blocks appear as their messages arrive, with a placeholder for a child not yet sent, as A2UI asks of renderers. A screen reader hears new blocks through a polite live region.
 - **Accessible by default.** Real tables, ordered lists and buttons; keyboard focus on decisions; chart colours from the theme's palette with labels on the marks, so colour is never the only key; motion only when the person has not asked for less.

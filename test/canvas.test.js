@@ -84,14 +84,16 @@ test("new blocks are announced through a polite live region", async () => {
   assert.match(live.textContent, /Decision: Which queue/);
 });
 
-test("the theme attribute chooses light, dark or follow-page, and defaults to follow-page", async () => {
+test("the theme attribute chooses light, dark or follow-page, and defaults to dark", async () => {
   const canvas = await canvasWith([]);
-  assert.equal(canvas.theme, "follow-page");
-  canvas.theme = "dark";
-  assert.equal(canvas.getAttribute("theme"), "dark");
   assert.equal(canvas.theme, "dark");
-  canvas.setAttribute("theme", "neon");
+  canvas.theme = "light";
+  assert.equal(canvas.getAttribute("theme"), "light");
+  assert.equal(canvas.theme, "light");
+  canvas.theme = "follow-page";
   assert.equal(canvas.theme, "follow-page");
+  canvas.setAttribute("theme", "neon");
+  assert.equal(canvas.theme, "dark");
 });
 
 test("toText on the element gives the answer as it stands", async () => {

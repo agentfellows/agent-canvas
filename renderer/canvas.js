@@ -91,10 +91,10 @@ export class AgentCanvas extends Base {
     root.append(h("div", { class: "canvas", part: "canvas" }, this.#surfaces), this.#live);
   }
 
-  /** `light`, `dark` or `follow-page` (the default). */
+  /** `dark` (the default, the look of agentfellows.dev), `light` or `follow-page`. */
   get theme() {
     const value = this.getAttribute("theme");
-    return value === "light" || value === "dark" ? value : "follow-page";
+    return value === "light" || value === "follow-page" ? value : "dark";
   }
   set theme(value) {
     this.setAttribute("theme", value);

@@ -23,7 +23,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const SHOTS = join(here, "shots");
 const SHEETS = join(here, "sheets");
 const BROWSER = `${process.env.HOME}/Library/Caches/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-mac-arm64/chrome-headless-shell`;
-const THEMES = ["light", "dark", "follow-page"];
+const THEMES = ["dark", "light", "follow-page"];
 const WIDTHS = [360, 1200];
 
 const args = process.argv.slice(2);

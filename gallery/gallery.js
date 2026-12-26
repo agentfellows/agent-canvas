@@ -5,15 +5,15 @@
 //   index.html                      all entries, with controls
 //   index.html?entry=ID&theme=dark  one entry alone (what the screenshot script loads)
 //
-// Parameters: theme = light | dark | follow-page, page = light | dark.
+// Parameters: theme = dark (the default) | light | follow-page, page = light | dark.
 
 import "../renderer/canvas.js";
 import { flatten } from "../renderer/kit/flatten.js";
 import { EXTRAS } from "./examples.js";
 
 const params = new URLSearchParams(location.search);
-const theme = params.get("theme") ?? "follow-page";
-const page = params.get("page") ?? (theme === "dark" ? "dark" : "light");
+const theme = params.get("theme") ?? "dark";
+const page = params.get("page") ?? (theme === "light" ? "light" : "dark");
 document.body.dataset.page = page;
 
 /**
@@ -103,7 +103,7 @@ if (only) {
 } else {
   const controls = document.querySelector("#controls");
   controls?.append(
-    select("Canvas theme", "theme", ["follow-page", "light", "dark"], theme),
+    select("Canvas theme", "theme", ["dark", "light", "follow-page"], theme),
     select("Page", "page", ["light", "dark"], page),
   );
   let group = "";
