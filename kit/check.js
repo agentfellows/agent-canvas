@@ -21,7 +21,16 @@ const ajv = new Ajv2020({ strict: false, allErrors: true, verbose: true, discrim
 const validateSchema = ajv.compile(SHOW_SCHEMA);
 
 /**
- * @typedef {{ ok: true, errors: [] } | { ok: false, errors: string[] }} CheckResult
+ * One problem found in an answer. `path` and `code` are stable: another
+ * implementation of the check must report the same ones (catalog/CONFORMANCE.md).
+ * `message` is written for a model and may change from one release to the next.
+ * @typedef {{ path: string, code: string, message: string }} Problem
+ */
+
+/**
+ * `errors` is what a model is told: the messages, at most MAX_ERRORS of them.
+ * `problems` is every problem found, once for each path and code.
+ * @typedef {{ ok: true, errors: [], problems: [] } | { ok: false, errors: string[], problems: Problem[] }} CheckResult
  */
 
 /**
@@ -29,22 +38,31 @@ const validateSchema = ajv.compile(SHOW_SCHEMA);
  * @returns {CheckResult}
  */
 export function check(input) {
-  /** @type {string[]} */
+  /** @type {Problem[]} */
   const found = [];
 
   if (!validateSchema(input)) {
-    for (const error of validateSchema.errors ?? []) found.push(describe(error, input));
+    for (const error of validateSchema.errors ?? []) found.push(problemOf(error, input));
   }
   // The code-only rules walk the answer as far as its shape allows, so a
   // model hears about a wrong recommendation in the same round as a
   // misspelt property, not one round later.
   found.push(...codeChecks(input));
 
-  const errors = [...new Set(found)];
-  if (errors.length === 0) return { ok: true, errors: [] };
+  // One problem for each path and code: where the schema and a code rule say
+  // the same thing about the same place, the model hears it once.
+  /** @type {Map<string, Problem>} */
+  const unique = new Map();
+  for (const problem of found) {
+    const key = `${problem.path}\u0000${problem.code}`;
+    if (!unique.has(key)) unique.set(key, problem);
+  }
+  const problems = [...unique.values()];
+  if (problems.length === 0) return { ok: true, errors: [], problems: [] };
+  const errors = [...new Set(problems.map((p) => p.message))];
   const shown = errors.slice(0, MAX_ERRORS);
   if (errors.length > shown.length) shown.push(`...and ${errors.length - shown.length} more problems of the same kinds. Fix the ones above first.`);
-  return { ok: false, errors: shown };
+  return { ok: false, errors: shown, problems };
 }
 
 /**
@@ -52,47 +70,54 @@ export function check(input) {
  * Written to cope with an answer the schema has refused: it skips what it
  * cannot read.
  * @param {any} input
- * @returns {string[]}
+ * @returns {Problem[]}
  */
 function codeChecks(input) {
-  /** @type {string[]} */
-  const errors = [];
+  /** @type {Problem[]} */
+  const problems = [];
+  /** @param {string} path @param {string} code @param {string} message */
+  const add = (path, code, message) => problems.push({ path, code, message });
   let blocks = 0;
   let points = 0;
 
-  /** @param {any[]} list @param {string} path */
-  const walk = (list, path) => {
+  /** @param {any[]} list @param {string} path A readable path. @param {string} pointer The same place as a JSON Pointer. */
+  const walk = (list, path, pointer) => {
     if (!Array.isArray(list)) return;
     list.forEach((block, i) => {
       if (block === null || typeof block !== "object") return;
       blocks += 1;
       const where = `${path}[${i}] (${block.component})`;
+      const at = `${pointer}/${i}`;
       if (block.component === "Chart" && Array.isArray(block.series)) {
         points += block.series.reduce((/** @type {number} */ n, /** @type {any} */ s) => n + (Array.isArray(s?.points) ? s.points.length : 0), 0);
       }
-      if (block.component === "Decision" && Array.isArray(block.options) && typeof block.recommended === "string") {
-        const ids = block.options.map((/** @type {any} */ o) => o?.id);
+      if (block.component === "Decision" && Array.isArray(block.options)) {
+        const ids = block.options.map((/** @type {any} */ o) => o?.id).filter((/** @type {unknown} */ id) => typeof id === "string");
         const repeated = ids.filter((/** @type {string} */ id, /** @type {number} */ k) => ids.indexOf(id) !== k);
-        if (repeated.length > 0) errors.push(`${where}.options: ids must be different from each other, but ${[...new Set(repeated)].map((id) => `"${id}"`).join(", ")} appears more than once`);
+        if (repeated.length > 0) {
+          add(`${at}/options`, "duplicate_option_id", `${where}.options: ids must be different from each other, but ${[...new Set(repeated)].map((id) => `"${id}"`).join(", ")} appears more than once`);
+        }
         for (const [k, option] of block.options.entries()) {
           if (typeof option?.title === "string" && isDeclinePhrase(option.title)) {
-            errors.push(
+            add(
+              `${at}/options/${k}/title`,
+              "decline_title",
               `${where}.options[${k}].title: "${option.title}" is a way out, not an option. The canvas adds its own "None of these" button to every Decision, so leave this option out and offer only real alternatives`,
             );
           }
         }
-        if (ids.length > 0 && !ids.includes(block.recommended)) {
-          errors.push(`${where}.recommended: "${block.recommended}" is not one of the option ids. It must be exactly one of: ${ids.map((/** @type {string} */ id) => `"${id}"`).join(", ")}`);
+        if (typeof block.recommended === "string" && ids.length > 0 && !ids.includes(block.recommended)) {
+          add(`${at}/recommended`, "unknown_option", `${where}.recommended: "${block.recommended}" is not one of the option ids. It must be exactly one of: ${ids.map((/** @type {string} */ id) => `"${id}"`).join(", ")}`);
         }
       }
-      if (block.component === "Section") walk(block.children, `${path}[${i}].children`);
+      if (block.component === "Section") walk(block.children, `${path}[${i}].children`, `${at}/children`);
     });
   };
-  walk(input?.blocks, "blocks");
+  walk(input?.blocks, "blocks", "/blocks");
 
-  if (blocks > LIMITS.blocks) errors.push(`blocks: an answer holds at most ${LIMITS.blocks} blocks in all, counting those inside sections, but this one has ${blocks}. Show less, or give the rest as text.`);
-  if (points > LIMITS.points) errors.push(`blocks: all the charts together hold at most ${LIMITS.points} points, but this answer has ${points}. Use fewer points, or a table.`);
-  return errors;
+  if (blocks > LIMITS.blocks) add("/blocks", "too_many_blocks", `blocks: an answer holds at most ${LIMITS.blocks} blocks in all, counting those inside sections, but this one has ${blocks}. Show less, or give the rest as text.`);
+  if (points > LIMITS.points) add("/blocks", "too_many_points", `blocks: all the charts together hold at most ${LIMITS.points} points, but this answer has ${points}. Use fewer points, or a table.`);
+  return problems;
 }
 
 /**
@@ -109,6 +134,59 @@ export function isDeclinePhrase(title) {
   if (/^(none|neither|nothing|other|others|something else|anything else|something different|another option|no option|no preference)$/.test(words)) return true;
   // "None of these", "None of the above", "Neither of them", "Not any of these", with anything after.
   return /^(none|neither|not any|not one) of (these|those|them|the above|the options|the choices|the other|my options)\b/.test(words);
+}
+
+/**
+ * One ajv error as a problem: where (a JSON Pointer), which rule (a stable
+ * code) and the sentence for a model.
+ * @param {import("ajv").ErrorObject} error
+ * @param {unknown} input
+ * @returns {Problem}
+ */
+function problemOf(error, input) {
+  const params = /** @type {any} */ (error.params);
+  // For a missing or a forbidden property, the problem is at that property.
+  const named = error.keyword === "required" ? params.missingProperty : error.keyword === "additionalProperties" ? params.additionalProperty : undefined;
+  const path = named === undefined ? error.instancePath : `${error.instancePath}/${String(named).replaceAll("~", "~0").replaceAll("/", "~1")}`;
+  return { path, code: codeOf(error), message: describe(error, input) };
+}
+
+/**
+ * The stable name of the rule an ajv error is about. A limit is named for
+ * what it limits, such as `too_many_rows`, where the schema says it with a
+ * keyword only, `maxItems`.
+ * @param {import("ajv").ErrorObject} error
+ * @returns {string}
+ */
+function codeOf(error) {
+  const params = /** @type {any} */ (error.params);
+  const key = error.instancePath.split("/").pop();
+  switch (error.keyword) {
+    case "required":
+      return "required";
+    case "additionalProperties":
+      return "additional_property";
+    case "type":
+      return "type";
+    case "enum":
+    case "const":
+      return "invalid_value";
+    case "pattern":
+      return "pattern";
+    case "maxLength":
+      return "max_length";
+    case "minimum":
+    case "exclusiveMinimum":
+      return "too_small";
+    case "minItems":
+      return key === "options" ? "too_few_options" : "too_few_items";
+    case "maxItems":
+      return { options: "too_many_options", rows: "too_many_rows", points: "too_many_points", blocks: "too_many_blocks", children: "too_many_blocks" }[/** @type {string} */ (key)] ?? "too_many_items";
+    case "discriminator":
+      return params.error === "mapping" ? "unknown_block" : "missing_component";
+    default:
+      return "invalid";
+  }
 }
 
 /**

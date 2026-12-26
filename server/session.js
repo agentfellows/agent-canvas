@@ -179,11 +179,11 @@ export class Session {
    */
   submitChoice(action) {
     const surface = this.surfaces.get(action?.surfaceId);
-    if (!surface) throw new ChoiceError(`There is no surface ${JSON.stringify(action?.surfaceId)}.`);
+    if (!surface) throw new ChoiceError(`There is no surface ${JSON.stringify(action?.surfaceId)}.`, "unknown_surface");
     // This also checks the block and the option, and throws if they are wrong.
     const message = choiceMessage(action, surface.messages);
     const blockId = action.sourceComponentId;
-    if (surface.answers.has(blockId)) throw new ChoiceError(`The question "${blockId}" on ${surface.id} was already answered.`);
+    if (surface.answers.has(blockId)) throw new ChoiceError(`The question "${blockId}" on ${surface.id} was already answered.`, "already_answered");
 
     // choiceMessage has just accepted the context, so it reads.
     const context = /** @type {ChoiceContext} */ (readContext(action.context));

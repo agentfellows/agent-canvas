@@ -29,9 +29,17 @@ export function choiceMessage(action: CanvasAction, messages: Message[]): string
  * What a `canvas-action` event carries in its `detail`.
  * @typedef {{ name: string, surfaceId: string, sourceComponentId: string, context: ChoiceContext }} CanvasAction
  */
+/**
+ * Why a choice was refused. The codes are stable (catalog/CONFORMANCE.md);
+ * the message is for a person or a model and may be reworded. The last two
+ * are raised by the MCP server, which keeps the surfaces; `choiceMessage`
+ * itself raises the first six, which are the ones in the conformance file.
+ * @typedef {"bad_action" | "unknown_block" | "unknown_action" | "wrong_block_kind" | "decline_not_offered" | "unknown_option" | "unknown_surface" | "already_answered"} ChoiceErrorCode
+ */
 export class ChoiceError extends Error {
-    /** @param {string} message */
-    constructor(message: string);
+    /** @param {string} message @param {ChoiceErrorCode} code */
+    constructor(message: string, code: ChoiceErrorCode);
+    code: ChoiceErrorCode;
 }
 export type Message = import("../renderer/types.js").Message;
 export type Component = import("../renderer/types.js").Component;
@@ -45,3 +53,10 @@ export type CanvasAction = {
     sourceComponentId: string;
     context: ChoiceContext;
 };
+/**
+ * Why a choice was refused. The codes are stable (catalog/CONFORMANCE.md);
+ * the message is for a person or a model and may be reworded. The last two
+ * are raised by the MCP server, which keeps the surfaces; `choiceMessage`
+ * itself raises the first six, which are the ones in the conformance file.
+ */
+export type ChoiceErrorCode = "bad_action" | "unknown_block" | "unknown_action" | "wrong_block_kind" | "decline_not_offered" | "unknown_option" | "unknown_surface" | "already_answered";
