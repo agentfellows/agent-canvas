@@ -3,7 +3,8 @@
 //
 //   npm run gallery            then open http://localhost:4173/gallery/
 //
-// It serves the repository root, read only, and nothing else.
+// It serves the repository root, read only, and nothing else (node_modules
+// stays closed, except React's browser builds for the React check).
 
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
@@ -23,8 +24,10 @@ export function startServer(port = 0) {
       const url = new URL(req.url ?? "/", "http://localhost");
       let path = normalize(decodeURIComponent(url.pathname));
       if (path.endsWith("/")) path += "index.html";
-      // Stay inside the repository, and out of node_modules and git.
-      if (path.includes("..") || path.startsWith("/node_modules") || path.startsWith("/.git")) throw new Error("not served");
+      // Stay inside the repository, and out of node_modules and git. The one
+      // exception is React's browser builds, which the React check loads.
+      const reactBuild = /^\/node_modules\/react(-dom)?\/umd\/[\w.-]+\.js$/.test(path);
+      if (path.includes("..") || (path.startsWith("/node_modules") && !reactBuild) || path.startsWith("/.git")) throw new Error("not served");
       const body = await readFile(join(root, path));
       res.writeHead(200, { "content-type": TYPES[extname(path)] ?? "application/octet-stream" });
       res.end(body);

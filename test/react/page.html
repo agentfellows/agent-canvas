@@ -1,0 +1,49 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>AgentCanvas in React, checked in a browser</title>
+<!-- React 18 ships browser builds that define globals; the import map gives
+     react/index.js the "react" it asks for from them, so no bundler is needed. -->
+<script type="importmap">{ "imports": { "react": "/test/react/react-global.js" } }</script>
+<script src="/node_modules/react/umd/react.development.js"></script>
+<script src="/node_modules/react-dom/umd/react-dom.development.js"></script>
+<style>body { margin: 0; font-family: Georgia, serif; } #holder { width: var(--holder, 360px); }</style>
+<div id="holder"></div>
+<script type="module">
+  import { AgentCanvas } from "/react/index.js";
+  const h = React.createElement;
+  const answer = {
+    blocks: [
+      { component: "Callout", tone: "warning", title: "Heads up", text: "The migration cannot be undone." },
+      {
+        component: "Decision",
+        question: "Which database should we use?",
+        options: [{ id: "pg", title: "Postgres" }, { id: "sqlite", title: "SQLite" }],
+        recommended: "pg",
+        why: "You already run it.",
+      },
+    ],
+  };
+  const text = (value) => ({ version: "v1.0", updateComponents: { surfaceId: "s", components: [{ id: "root", component: "Text", text: value }] } });
+  const created = { version: "v1.0", createSurface: { surfaceId: "s" } };
+
+  window.__choices = [];
+  window.__ref = { current: null };
+  function App() {
+    const [theme, setTheme] = React.useState("light");
+    const [messages, setMessages] = React.useState(null);
+    const [settled, setSettled] = React.useState(undefined);
+    window.__app = { setTheme, setMessages, setSettled };
+    return h(AgentCanvas, {
+      ref: window.__ref,
+      theme,
+      answer: messages ? undefined : answer,
+      messages: messages ?? undefined,
+      settled,
+      className: "from-react",
+      onChoice: (detail) => window.__choices.push(detail),
+    });
+  }
+  ReactDOM.createRoot(document.getElementById("holder")).render(h(App));
+  window.__messages = { created, one: text("first answer"), two: text("second answer") };
+  document.documentElement.dataset.ready = "";
+</script>

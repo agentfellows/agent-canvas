@@ -1,0 +1,20 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "declaration": true,
+    "emitDeclarationOnly": true,
+    "rootDir": ".",
+    "outDir": "types"
+  },
+  "include": [
+    "renderer/index.js",
+    "renderer/theme.js",
+    "kit/index.js",
+    "react/index.js"
+  ],
+  "exclude": [
+    "node_modules",
+    "types"
+  ]
+}

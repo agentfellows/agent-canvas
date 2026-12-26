@@ -163,3 +163,17 @@ test("no block ever puts an agent string into the page as markup", async () => {
   }
   assert.ok(textOf(canvas).includes(hostile));
 });
+
+test("reset() clears surfaces and remembered choices, and the canvas can be used again", async () => {
+  const decision = (question) => flatten({ blocks: [{ component: "Decision", question, options: [{ id: "pg", title: "Postgres" }, { id: "lite", title: "SQLite" }], recommended: "pg", why: "Known." }] });
+  const canvas = await canvasWith(decision("First?"));
+  assert.equal(canvas.settle("root", "lite"), true);
+  assert.equal(canvas.settledFor("answer", "root"), "lite");
+  canvas.reset();
+  assert.equal(all(canvas, ".surface").length, 0);
+  assert.equal(canvas.toText(), "");
+  assert.equal(canvas.settledFor("answer", "root"), undefined);
+  for (const message of decision("Second?")) canvas.receive(message);
+  assert.match(canvas.toText(), /Second\?/);
+  assert.ok(all(canvas, "button").length > 0, "the new decision is open again");
+});

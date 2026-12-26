@@ -129,6 +129,19 @@ export class AgentCanvas extends Base {
   }
 
   /**
+   * Clears everything: every surface, every remembered choice. For a host
+   * that starts a new answer in the same element, or that replays one from
+   * the beginning. No event is raised.
+   */
+  reset() {
+    this.#store = new Store();
+    this.#views.clear();
+    this.#settled.clear();
+    this.#surfaces.replaceChildren();
+    this.#live.replaceChildren();
+  }
+
+  /**
    * Shows a choice made earlier, such as one the host remembered. The block
    * becomes read-only. No event is raised.
    * @param {string} componentId

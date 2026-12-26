@@ -6,17 +6,23 @@
   "license": "Apache-2.0",
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "test": "node --test \"test/*.test.js\"",
+    "types": "node scripts/types.mjs",
+    "types:check": "node scripts/types.mjs --check",
+    "test": "node --test \"test/*.test.js\" \"test/react/*.test.js\"",
     "catalog": "node catalog/build.mjs --check",
-    "check": "npm run typecheck && npm test && npm run catalog",
+    "check": "npm run types:check && npm run typecheck && npm test && npm run catalog",
     "gallery": "node gallery/serve.mjs",
     "shots": "node renderer/shots.mjs",
     "mcp": "node bin/agent-canvas.js mcp"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
+    "@types/react": "^18.3.33",
+    "@types/react-dom": "^18.3.7",
     "linkedom": "^0.18.12",
     "playwright-core": "^1.50.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
     "typescript": "^5.9.0"
   },
   "version": "0.1.0",
@@ -28,5 +34,34 @@
   },
   "dependencies": {
     "ajv": "^8.17.1"
+  },
+  "main": "./renderer/index.js",
+  "types": "./types/renderer/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./types/renderer/index.d.ts",
+      "default": "./renderer/index.js"
+    },
+    "./kit": {
+      "types": "./types/kit/index.d.ts",
+      "default": "./kit/index.js"
+    },
+    "./react": {
+      "types": "./types/react/index.d.ts",
+      "default": "./react/index.js"
+    },
+    "./theme": {
+      "types": "./types/renderer/theme.d.ts",
+      "default": "./renderer/theme.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "peerDependencies": {
+    "react": ">=18"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
   }
 }
