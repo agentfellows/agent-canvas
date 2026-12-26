@@ -2,7 +2,7 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { A2UI_VERSION, CATALOG_ID, flatten, flattenComponents } from "../renderer/kit/flatten.js";
+import { A2UI_VERSION, CATALOG_ID, flatten, flattenComponents } from "../kit/flatten.js";
 import { checkFlat, example, EXAMPLES, results, trialAnswers, BLOCK_NAMES } from "./fixtures.js";
 
 test("the catalog id is the one in catalog/results.json", () => {

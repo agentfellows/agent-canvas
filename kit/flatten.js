@@ -7,10 +7,10 @@
 // They follow A2UI's rule for a component id: a letter or underscore, then
 // letters, digits or underscores, such as `callout_3`. One block is `root`.
 
-/** @typedef {import("../types.js").Component} Component */
-/** @typedef {import("../types.js").Message} Message */
+/** @typedef {import("../renderer/types.js").Component} Component */
+/** @typedef {import("../renderer/types.js").Message} Message */
 
-/** The catalog's address; `test/kit.test.js` checks it matches catalog/results.json. */
+/** The catalog's address; `test/flatten.test.js` checks it matches catalog/results.json. */
 export const CATALOG_ID = "https://agent-canvas.example/catalogs/results/v1/catalog.json";
 
 /** The A2UI version the messages are written in. */

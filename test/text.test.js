@@ -2,7 +2,7 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { flatten } from "../renderer/kit/flatten.js";
+import { flatten } from "../kit/flatten.js";
 import { toText } from "../renderer/text.js";
 import { BLOCK_NAMES, example, trialAnswers } from "./fixtures.js";
 

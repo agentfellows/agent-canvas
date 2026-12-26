@@ -2,7 +2,7 @@
   "name": "agent-canvas",
   "private": true,
   "type": "module",
-  "description": "Agent results on a canvas. Development tools only: the renderer has no run-time dependencies.",
+  "description": "Agent results on a canvas: a renderer, an agent kit and an MCP server.",
   "license": "Apache-2.0",
   "scripts": {
     "typecheck": "tsc --noEmit",
@@ -10,13 +10,23 @@
     "catalog": "node catalog/build.mjs --check",
     "check": "npm run typecheck && npm test && npm run catalog",
     "gallery": "node gallery/serve.mjs",
-    "shots": "node renderer/shots.mjs"
+    "shots": "node renderer/shots.mjs",
+    "mcp": "node bin/agent-canvas.js mcp"
   },
   "devDependencies": {
-    "ajv": "^8.17.1",
+    "@types/node": "^24.0.0",
     "linkedom": "^0.18.12",
     "playwright-core": "^1.50.0",
-    "typescript": "^5.9.0",
-    "@types/node": "^24.0.0"
+    "typescript": "^5.9.0"
+  },
+  "version": "0.1.0",
+  "bin": {
+    "agent-canvas": "bin/agent-canvas.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "ajv": "^8.17.1"
   }
 }

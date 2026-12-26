@@ -3,7 +3,7 @@
 import { all, canvasWith, textOf } from "./dom.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { flatten } from "../renderer/kit/flatten.js";
+import { flatten } from "../kit/flatten.js";
 import { BLOCK_NAMES, example } from "./fixtures.js";
 
 test("every block of the catalog draws, from its own example", async () => {

@@ -8,7 +8,7 @@
 // Parameters: theme = dark (the default) | light | follow-page, page = light | dark.
 
 import "../renderer/canvas.js";
-import { flatten } from "../renderer/kit/flatten.js";
+import { flatten } from "../kit/flatten.js";
 import { EXTRAS } from "./examples.js";
 
 const params = new URLSearchParams(location.search);

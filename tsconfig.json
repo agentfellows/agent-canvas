@@ -13,6 +13,6 @@
     "skipLibCheck": true,
     "types": ["node"]
   },
-  "include": ["renderer/**/*.js", "test/**/*.js", "gallery/**/*.js", "gallery/**/*.mjs", "renderer/**/*.mjs"],
+  "include": ["renderer/**/*.js", "test/**/*.js", "gallery/**/*.js", "gallery/**/*.mjs", "renderer/**/*.mjs", "kit/**/*.js", "server/**/*.js", "bin/**/*.js"],
   "exclude": ["node_modules", "renderer/shots"]
 }

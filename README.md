@@ -23,7 +23,7 @@ The design is [RFC 0001](docs/rfcs/0001-agent-results-on-a-canvas.md). It is par
 <agent-canvas></agent-canvas> <!-- dark by default; theme="light" or "follow-page" -->
 <script type="module">
   import "./renderer/canvas.js"; // defines <agent-canvas>
-  import { flatten } from "./renderer/kit/flatten.js";
+  import { flatten } from "./kit/flatten.js";
   import { toText } from "./renderer/text.js";
 
   const canvas = document.querySelector("agent-canvas");

@@ -4,7 +4,7 @@
 import { all, canvasWith, textOf } from "./dom.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { flatten } from "../renderer/kit/flatten.js";
+import { flatten } from "../kit/flatten.js";
 import { example } from "./fixtures.js";
 
 const decisionMessages = () => flatten({ blocks: [example("Decision")] }, { surfaceId: "s1" });
