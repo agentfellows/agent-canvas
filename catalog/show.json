@@ -21,6 +21,7 @@
   "additionalProperties": false,
   "$defs": {
     "block": {
+      "type": "object",
       "oneOf": [
         {
           "$ref": "#/$defs/Section"

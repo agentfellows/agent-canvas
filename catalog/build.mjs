@@ -391,6 +391,9 @@ export function build() {
     additionalProperties: false,
     $defs: {
       block: {
+        // `type` first: ajv's discriminator looks only at objects, so
+        // without it a block that is a string or a number would pass.
+        type: "object",
         oneOf: names.map((n) => ({ $ref: `#/$defs/${n}` })),
         discriminator: { propertyName: "component" },
       },
