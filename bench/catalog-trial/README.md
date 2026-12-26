@@ -157,4 +157,4 @@ Every answer is kept in `results/trials.jsonl`, one line per trial: model, arm, 
 - `a2ui/`: A2UI's own files for reference (Apache 2.0, see `a2ui/NOTICE`).
 - `results/`: `trials.jsonl`, `render.jsonl`, `summary.md`, `logs/`, `sheets/`. The 112 single screenshots (`results/shots/`, 14 MB) are not committed to keep the repository small; `node render-all.mjs` makes them again from `trials.jsonl`.
 
-To run it again: `npm install`, then `node test.mjs`, `node run-trial.mjs deepseek`, `node run-trial.mjs local`, `node render-all.mjs`, `node report.mjs`. DeepSeek needs the key at the path named in `lib/key.mjs`.
+To run it again: `npm install`, then `node test.mjs`, `node run-trial.mjs deepseek`, `node run-trial.mjs local`, `node render-all.mjs`, `node report.mjs`. DeepSeek needs a key, in `DEEPSEEK_API_KEY` or in an env file named by `TRIAL_ENV_FILE` (see `lib/key.mjs`).
