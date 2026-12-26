@@ -53,7 +53,31 @@ The design is [RFC 0001](docs/rfcs/0001-agent-results-on-a-canvas.md). It is mos
 </script>
 ```
 
-Browsers load ES modules only over http. To see the gallery, run `npm install` and `npm run gallery`, then open `http://localhost:4173/gallery/`. `npm run check` type-checks the code (TypeScript reads the JSDoc types), runs the tests and checks the catalog files are current; `npm run shots` is the browser check and rebuilds the contact sheets.
+Browsers load ES modules only over http. To see the gallery, run `npm install` and `npm run gallery`, then open `http://localhost:4173/gallery/`. `npm run check` type-checks the code (TypeScript reads the JSDoc types) and a TypeScript React example, checks the declaration files in `types/` are current, runs the tests and checks the catalog files are current; `npm run shots` is the browser check and rebuilds the contact sheets.
+
+### In a React app
+
+`agent-canvas/react` is a thin layer over the same web component, with TypeScript types. It needs React 18 or later, which you already have; React is an optional peer dependency, so nobody else installs it. The package is not published yet, so for now it comes from a clone.
+
+```tsx
+import { AgentCanvas } from "agent-canvas/react";
+import type { CanvasActionDetail } from "agent-canvas";
+
+export function Answer({ messages }: { messages: unknown[] }) {
+  return (
+    <div style={{ maxWidth: 640 }}> {/* the canvas takes its width from here */}
+      <AgentCanvas
+        messages={messages}      // A2UI messages; or answer={{ blocks: [...] }} in the nested form
+        theme="follow-page"      // "dark" (default), "light" or "follow-page"
+        onChoice={(detail: CanvasActionDetail) => console.log(detail.context.choice)}
+        settled={{ decision_1: "pg" }} // choices made earlier, by block id
+      />
+    </div>
+  );
+}
+```
+
+When `messages` only grows, the new ones are sent to the canvas; when it is replaced or gets shorter, the canvas is cleared and drawn again. `className`, `style` and a `ref` to the element work as on any component. For a host that streams, `useAgentCanvas()` gives a `ref` and `receive`, `reset` and `settle` functions. Importing it is safe on a server, such as Next.js: the server renders the bare `<agent-canvas>` tag and the browser draws into it. `<agent-canvas>` itself also type-checks in JSX. Types for every block, the messages and the `canvas-action` detail are in [`types/`](types), made from the JSDoc comments by `npm run types` and checked by `npm run check`. A browser check of the component (React 18, with no bundler) runs in `npm run shots`.
 
 ### Using the kit
 
