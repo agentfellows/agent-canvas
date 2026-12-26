@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://agent-canvas.example/catalogs/results/v1/show.json",
+  "$id": "https://agent-canvas.example/catalogs/results/v2/show.json",
   "title": "agent-canvas show tool input",
   "description": "The input of the `show` tool: the answer's blocks, nested.",
   "type": "object",
@@ -621,7 +621,7 @@
     },
     "Decision": {
       "type": "object",
-      "description": "A choice for the person to make, with your recommendation. The person picks an option and the pick comes back to you. `recommended` must be one of the option ids.",
+      "description": "A choice for the person to make, with your recommendation. Give two or three options and recommend exactly one of them; each option says what follows if it is chosen. The canvas adds a \"None of these\" choice and a note field itself, so never add your own. The pick comes back to you as the person's next message. `recommended` must be one of the option ids.",
       "properties": {
         "component": {
           "const": "Decision"
@@ -634,7 +634,7 @@
         "options": {
           "type": "array",
           "minItems": 2,
-          "maxItems": 8,
+          "maxItems": 3,
           "items": {
             "type": "object",
             "properties": {
@@ -646,12 +646,12 @@
               "title": {
                 "type": "string",
                 "maxLength": 200,
-                "description": "The option's name."
+                "description": "The option's name. Never a way out such as \"None of these\": the canvas adds that."
               },
               "summary": {
                 "type": "string",
                 "maxLength": 10000,
-                "description": "Optional. One or two sentences on what it is."
+                "description": "Optional but best given. What follows if the person chooses this option."
               },
               "pros": {
                 "type": "array",

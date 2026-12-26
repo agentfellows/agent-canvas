@@ -74,6 +74,13 @@ function codeChecks(input) {
         const ids = block.options.map((/** @type {any} */ o) => o?.id);
         const repeated = ids.filter((/** @type {string} */ id, /** @type {number} */ k) => ids.indexOf(id) !== k);
         if (repeated.length > 0) errors.push(`${where}.options: ids must be different from each other, but ${[...new Set(repeated)].map((id) => `"${id}"`).join(", ")} appears more than once`);
+        for (const [k, option] of block.options.entries()) {
+          if (typeof option?.title === "string" && isDeclinePhrase(option.title)) {
+            errors.push(
+              `${where}.options[${k}].title: "${option.title}" is a way out, not an option. The canvas adds its own "None of these" button to every Decision, so leave this option out and offer only real alternatives`,
+            );
+          }
+        }
         if (ids.length > 0 && !ids.includes(block.recommended)) {
           errors.push(`${where}.recommended: "${block.recommended}" is not one of the option ids. It must be exactly one of: ${ids.map((/** @type {string} */ id) => `"${id}"`).join(", ")}`);
         }
@@ -86,6 +93,22 @@ function codeChecks(input) {
   if (blocks > LIMITS.blocks) errors.push(`blocks: an answer holds at most ${LIMITS.blocks} blocks in all, counting those inside sections, but this one has ${blocks}. Show less, or give the rest as text.`);
   if (points > LIMITS.points) errors.push(`blocks: all the charts together hold at most ${LIMITS.points} points, but this answer has ${points}. Use fewer points, or a table.`);
   return errors;
+}
+
+/**
+ * Whether an option's title is only a way out, such as "None of these" or
+ * "Something else". The canvas draws that choice itself, so an agent that
+ * adds one gives the person two. A title that merely contains such words
+ * ("Neither tabs nor spaces, use a formatter") is not caught: the check
+ * reads the whole title, after the case and the punctuation are set aside.
+ * @param {string} title
+ * @returns {boolean}
+ */
+export function isDeclinePhrase(title) {
+  const words = title.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, " ").replace(/\s+/g, " ").trim();
+  if (/^(none|neither|nothing|other|others|something else|anything else|something different|another option|no option|no preference)$/.test(words)) return true;
+  // "None of these", "None of the above", "Neither of them", "Not any of these", with anything after.
+  return /^(none|neither|not any|not one) of (these|those|them|the above|the options|the choices|the other|my options)\b/.test(words);
 }
 
 /**
@@ -120,9 +143,9 @@ function describe(error, input) {
       return `${at}: must be ${article(wanted)}, but is ${kindOf(error.data)}${hint}`;
     }
     case "minItems":
-      return `${at}: must have at least ${params.limit} item${params.limit === 1 ? "" : "s"}, but has ${data?.length ?? 0}`;
+      return `${at}: must have at least ${params.limit} item${params.limit === 1 ? "" : "s"}, but has ${data?.length ?? 0}${decisionHelp(path)}`;
     case "maxItems":
-      return `${at}: must have at most ${params.limit} items, but has ${data?.length ?? 0}`;
+      return `${at}: must have at most ${params.limit} items, but has ${data?.length ?? 0}${decisionHelp(path)}`;
     case "maxLength":
       return `${at}: is too long. It may have at most ${params.limit} characters, but has ${data?.length ?? 0}`;
     case "minimum":
@@ -137,6 +160,14 @@ function describe(error, input) {
     default:
       return `${at}: ${error.message}`;
   }
+}
+
+/**
+ * A Decision's options are held to two or three, so a person can compare them.
+ * @param {string} path
+ */
+function decisionHelp(path) {
+  return /\.options$/.test(path) ? ". A Decision offers two or three options with exactly one recommended; keep the strongest. The canvas adds its own \"None of these\"" : "";
 }
 
 /** @param {any} parent */

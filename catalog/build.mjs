@@ -20,8 +20,8 @@ const here = dirname(fileURLToPath(import.meta.url));
 // total of blocks nested inside sections, which the kit checks as well.
 const LIMITS = { blocks: 200, rows: 500, points: 1000, string: 10000 };
 
-const CATALOG_ID = "https://agent-canvas.example/catalogs/results/v1/catalog.json";
-const SHOW_ID = "https://agent-canvas.example/catalogs/results/v1/show.json";
+const CATALOG_ID = "https://agent-canvas.example/catalogs/results/v2/catalog.json";
+const SHOW_ID = "https://agent-canvas.example/catalogs/results/v2/show.json";
 
 /** A string of at most 10,000 characters. */
 const str = (description) => ({ type: "string", maxLength: LIMITS.string, description });
@@ -253,18 +253,18 @@ const BLOCKS = {
   },
   Decision: {
     description:
-      "A choice for the person to make, with your recommendation. The person picks an option and the pick comes back to you. `recommended` must be one of the option ids.",
+      "A choice for the person to make, with your recommendation. Give two or three options and recommend exactly one of them; each option says what follows if it is chosen. The canvas adds a \"None of these\" choice and a note field itself, so never add your own. The pick comes back to you as the person's next message. `recommended` must be one of the option ids.",
     properties: {
       question: shortStr("The question, as the person would ask it."),
       options: {
         type: "array",
         minItems: 2,
-        maxItems: 8,
+        maxItems: 3,
         items: obj(
           {
             id: { type: "string", pattern: "^[A-Za-z0-9_-]{1,40}$", description: "A short identifier, unique among the options." },
-            title: shortStr("The option's name."),
-            summary: str("Optional. One or two sentences on what it is."),
+            title: shortStr("The option's name. Never a way out such as \"None of these\": the canvas adds that."),
+            summary: str("Optional but best given. What follows if the person chooses this option."),
             pros: strList("Optional. Reasons for it.", 10),
             cons: strList("Optional. Reasons against it.", 10),
           },

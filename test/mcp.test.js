@@ -236,12 +236,37 @@ test("await_choice: waits, then returns the choice made through the canvas windo
   assert.equal(result.isError, false);
   assert.equal(result.content[0].text, "You asked: Which database should we use? The person chose: SQLite [sqlite] (you recommended Postgres).");
 
-  assert.ok(events.some((e) => e.event === "settled" && e.data.choice === "sqlite" && e.data.surfaceId === surfaceId));
+  assert.ok(events.some((e) => e.event === "settled" && e.data.context.choice === "sqlite" && e.data.surfaceId === surfaceId));
   events.close();
 
   // It was told once; asking again says so, and the same question cannot be answered twice.
   assert.match((await client.call("await_choice", { surfaceId })).content[0].text, /already been answered/);
   assert.equal((await http(`${windowUrl}choice`, { method: "POST", headers: { "content-type": "application/json" }, body: choose(surfaceId, "pg") })).status, 409);
+});
+
+test("await_choice: None of these with a note reaches the agent, and the window is told", async () => {
+  const shown = await client.call("show", { blocks: [decision()] });
+  const surfaceId = shown.content[0].text.match(/as (canvas-\d+)\./)[1];
+  const waiting = client.call("await_choice", { surfaceId });
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  const events = await openEvents(windowUrl);
+  const body = JSON.stringify({ name: "decide", surfaceId, sourceComponentId: "root", context: { choice: null, declined: true, note: "Both, please." } });
+  const posted = await http(`${windowUrl}choice`, { method: "POST", headers: { "content-type": "application/json", origin: new URL(windowUrl).origin }, body });
+  assert.equal(posted.status, 200);
+  const result = await waiting;
+  assert.equal(result.isError, false);
+  assert.equal(result.content[0].text, 'You asked: Which database should we use? The person chose none of your options. Their note: "Both, please."');
+  assert.ok(events.some((e) => e.event === "settled" && e.data.context.declined === true && e.data.context.choice === null && e.data.context.note === "Both, please."));
+  events.close();
+  assert.equal((await http(`${windowUrl}choice`, { method: "POST", headers: { "content-type": "application/json" }, body })).status, 409, "answered once");
+});
+
+test("await_choice: a context of the wrong shape is refused", async () => {
+  const shown = await client.call("show", { blocks: [decision()] });
+  const surfaceId = shown.content[0].text.match(/as (canvas-\d+)\./)[1];
+  const body = JSON.stringify({ name: "decide", surfaceId, sourceComponentId: "root", context: { choice: "sqlite", declined: true } });
+  const posted = await http(`${windowUrl}choice`, { method: "POST", headers: { "content-type": "application/json", origin: new URL(windowUrl).origin }, body });
+  assert.equal(posted.status, 409);
 });
 
 test("await_choice: a choice made before the call is kept for it", async () => {

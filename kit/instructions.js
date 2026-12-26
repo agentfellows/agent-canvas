@@ -10,7 +10,7 @@ Call \`show\` with \`{"blocks": [...]}\`. Each block is an object with a \`compo
 
 const HOW_TO_WAIT = `## Waiting for a choice
 
-After you show a \`Decision\` or \`Confirm\`, the person answers on the canvas. Call \`await_choice\` with the surface id \`show\` gave you to receive their answer, then go on from it. Do not ask the same question again in text.`;
+After you show a \`Decision\` or \`Confirm\`, the person answers on the canvas. Call \`await_choice\` with the surface id \`show\` gave you to receive their answer, then go on from it. The answer may be that the person chose none of your options (the canvas gives every decision a way out), and it may carry a note in their own words: read it as what they want, and go on from there. Do not ask the same question again in text.`;
 
 /**
  * The instructions for a system prompt.

@@ -31,12 +31,14 @@ export const AWAIT_CHOICE_NAME = "await_choice";
 export const SHOW_DESCRIPTION =
   "Shows your answer to the person as blocks on a canvas drawn in their own theme: a decision with your recommendation, a plan as milestones, a timeline, a table, a chart, a warning. " +
   "Use it whenever the answer is a decision, a plan, a comparison, a sequence of events, a checklist or something to be careful about, instead of writing it as long text. " +
-  "For a short plain reply, just answer in text. " +
+  "For a short plain reply or routine progress, just answer in text. " +
+  "Open by naming what was asked, give the answer in one sentence, then say what happens next and who does it; put supporting detail after. " +
+  "A `Decision` offers two or three options with exactly one recommended, and each option says what follows if it is chosen. Never add a \"None of these\" option: the canvas adds it, with a note field. " +
   "Call it with `{\"blocks\": [...]}`: each block is an object with a `component` name and its properties, and blocks have no ids. A `Section` holds other blocks in its `children`. " +
   "If the call is refused, the result lists what to fix: call `show` again with the whole corrected answer.";
 
 export const AWAIT_CHOICE_DESCRIPTION =
-  "Waits until the person answers a `Decision` or `Confirm` you showed, and returns what they chose. " +
+  "Waits until the person answers a `Decision` or `Confirm` you showed, and returns what they chose: an option, or none of your options, with their note if they wrote one. " +
   "Call it right after a `show` that asked a question, with the surface id `show` gave you. " +
   "If the person has not answered when the time is up, it says so: you can call it again to keep waiting, or carry on.";
 

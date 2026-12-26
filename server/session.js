@@ -2,10 +2,12 @@
 // questions the person has answered, and the agent calls waiting for an
 // answer. The tools and the canvas window both work through this one object.
 
+import { readContext } from "../renderer/choice-context.js";
 import { answer, choiceMessage, ChoiceError, questionsIn } from "../kit/index.js";
 
 /** @typedef {import("../renderer/types.js").Message} Message */
 /** @typedef {import("../kit/choice.js").CanvasAction} CanvasAction */
+/** @typedef {import("../renderer/types.js").ChoiceContext} ChoiceContext */
 
 const DEFAULT_WAIT_SECONDS = 120;
 const MAX_WAIT_SECONDS = 600;
@@ -15,14 +17,14 @@ const MAX_WAIT_SECONDS = 600;
  * @property {string} id
  * @property {Message[]} messages
  * @property {string} text
- * @property {Map<string, string>} answers Choice made, by block id.
+ * @property {Map<string, ChoiceContext>} answers The answer given, by block id.
  * @property {string[]} unreported Choice messages the agent has not been told yet.
  */
 
 /**
  * Something the canvas window should draw or update.
  * @typedef {{ type: "surface", surfaceId: string, messages: Message[] }
- *   | { type: "settled", surfaceId: string, componentId: string, choice: string }} WindowEvent
+ *   | { type: "settled", surfaceId: string, componentId: string, context: ChoiceContext }} WindowEvent
  */
 
 export class Session {
@@ -52,7 +54,7 @@ export class Session {
     const events = [];
     for (const s of this.surfaces.values()) {
       events.push({ type: "surface", surfaceId: s.id, messages: s.messages });
-      for (const [componentId, choice] of s.answers) events.push({ type: "settled", surfaceId: s.id, componentId, choice });
+      for (const [componentId, context] of s.answers) events.push({ type: "settled", surfaceId: s.id, componentId, context });
     }
     return events;
   }
@@ -183,9 +185,11 @@ export class Session {
     const blockId = action.sourceComponentId;
     if (surface.answers.has(blockId)) throw new ChoiceError(`The question "${blockId}" on ${surface.id} was already answered.`);
 
-    surface.answers.set(blockId, action.context.choice);
+    // choiceMessage has just accepted the context, so it reads.
+    const context = /** @type {ChoiceContext} */ (readContext(action.context));
+    surface.answers.set(blockId, context);
     surface.unreported.push(message);
-    this.#emit({ type: "settled", surfaceId: surface.id, componentId: blockId, choice: action.context.choice });
+    this.#emit({ type: "settled", surfaceId: surface.id, componentId: blockId, context });
     for (const waiter of [...this.waiters]) if (waiter.surfaceId === surface.id) waiter.wake();
     return message;
   }

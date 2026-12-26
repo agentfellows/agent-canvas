@@ -11,7 +11,7 @@
 /** @typedef {import("../renderer/types.js").Message} Message */
 
 /** The catalog's address; `test/flatten.test.js` checks it matches catalog/results.json. */
-export const CATALOG_ID = "https://agent-canvas.example/catalogs/results/v1/catalog.json";
+export const CATALOG_ID = "https://agent-canvas.example/catalogs/results/v2/catalog.json";
 
 /** The A2UI version the messages are written in. */
 export const A2UI_VERSION = "v1.0";

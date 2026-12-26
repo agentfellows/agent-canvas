@@ -22,8 +22,8 @@ events.addEventListener("surface", (event) => {
 
 // A choice made here or in another tab: show the block as settled.
 events.addEventListener("settled", (event) => {
-  const { surfaceId, componentId, choice } = JSON.parse(/** @type {MessageEvent} */ (event).data);
-  canvas.settle(componentId, choice, surfaceId);
+  const { surfaceId, componentId, context } = JSON.parse(/** @type {MessageEvent} */ (event).data);
+  canvas.settle(componentId, context, surfaceId);
 });
 
 events.addEventListener("open", () => {

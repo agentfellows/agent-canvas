@@ -8,14 +8,27 @@
 //   "You asked: Which database should we use? The person chose: SQLite
 //    [sqlite] (you recommended Postgres)."
 //
+// A person may also choose none of the options (a way out the canvas adds to
+// every Decision), and may add a short note (RFC 0001, section 8). The note
+// is their own words, so it is quoted and labelled, and never run together
+// with the kit's own sentence:
+//
+//   "... The person chose: SQLite [sqlite] (your recommendation). Their note:
+//    "Only if we can export to Postgres later.""
+//   "... The person chose none of your options. Their note: "I want both.""
+//   "... The person chose none of your options. They gave no reason."
+//
 // An id or block the answer does not have is an error, never a guess.
+
+import { readContext } from "../renderer/choice-context.js";
 
 /** @typedef {import("../renderer/types.js").Message} Message */
 /** @typedef {import("../renderer/types.js").Component} Component */
+/** @typedef {import("../renderer/types.js").ChoiceContext} ChoiceContext */
 
 /**
  * What a `canvas-action` event carries in its `detail`.
- * @typedef {{ name: string, surfaceId: string, sourceComponentId: string, context: { choice: string } }} CanvasAction
+ * @typedef {{ name: string, surfaceId: string, sourceComponentId: string, context: ChoiceContext }} CanvasAction
  */
 
 export class ChoiceError extends Error {
@@ -71,10 +84,13 @@ export function questionsIn(messages, surfaceId) {
  * @throws {ChoiceError} If the action names a block or an option the answer does not have.
  */
 export function choiceMessage(action, messages) {
-  const choice = action?.context?.choice;
-  if (typeof action?.name !== "string" || typeof action?.surfaceId !== "string" || typeof action?.sourceComponentId !== "string" || typeof choice !== "string") {
-    throw new ChoiceError("The action needs a name, a surfaceId, a sourceComponentId and a context.choice, all text.");
+  const answer = readContext(action?.context);
+  if (typeof action?.name !== "string" || typeof action?.surfaceId !== "string" || typeof action?.sourceComponentId !== "string" || answer === null) {
+    throw new ChoiceError(
+      'The action needs a name, a surfaceId and a sourceComponentId, all text, and a context: either { "choice": "<an option id>" } or, for "None of these", { "choice": null, "declined": true }, each with an optional "note".',
+    );
   }
+  const choice = answer.choice;
   const block = findComponent(messages, action.surfaceId, action.sourceComponentId);
   if (!block) {
     throw new ChoiceError(`There is no block "${action.sourceComponentId}" on the surface "${action.surfaceId}".`);
@@ -91,14 +107,24 @@ export function choiceMessage(action, messages) {
     block.component === "Decision"
       ? block.options.map((/** @type {any} */ o) => ({ id: o.id, title: o.title }))
       : [{ id: "proceed", title: CONFIRM_TITLES.proceed }, { id: "stop", title: CONFIRM_TITLES.stop }];
+  const question = String(block.question).trim();
+  const asked = /[.?!]$/.test(question) ? question : `${question}.`;
+
+  // The note is quoted with JSON's rules, so a quote mark or a line break in
+  // it cannot end the quotation early and pass for the kit's own words.
+  const said = (/** @type {string | undefined} */ note) => (note === undefined ? "" : ` Their note: ${JSON.stringify(note)}`);
+
+  if (choice === null) {
+    if (block.component !== "Decision") throw new ChoiceError(`"None of these" is only offered by a Decision, and "${block.id}" is a ${block.component}. Its options are "proceed" and "stop".`);
+    return `You asked: ${asked} The person chose none of your options.${answer.note === undefined ? " They gave no reason." : said(answer.note)}`;
+  }
+
   const picked = options.find((o) => o.id === choice);
   if (!picked) {
     throw new ChoiceError(`"${choice}" is not an option of "${block.id}". The options are: ${options.map((o) => `"${o.id}"`).join(", ")}.`);
   }
 
   const recommended = options.find((o) => o.id === block.recommended);
-  const note = picked.id === block.recommended ? "your recommendation" : `you recommended ${recommended ? recommended.title : block.recommended}`;
-  const question = String(block.question).trim();
-  const asked = /[.?!]$/.test(question) ? question : `${question}.`;
-  return `You asked: ${asked} The person chose: ${picked.title} [${picked.id}] (${note}).`;
+  const advice = picked.id === block.recommended ? "your recommendation" : `you recommended ${recommended ? recommended.title : block.recommended}`;
+  return `You asked: ${asked} The person chose: ${picked.title} [${picked.id}] (${advice}).${said(answer.note)}`;
 }

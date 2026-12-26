@@ -24,9 +24,10 @@ export function questionsIn(messages: Message[], surfaceId?: string): Component[
 export function choiceMessage(action: CanvasAction, messages: Message[]): string;
 /** @typedef {import("../renderer/types.js").Message} Message */
 /** @typedef {import("../renderer/types.js").Component} Component */
+/** @typedef {import("../renderer/types.js").ChoiceContext} ChoiceContext */
 /**
  * What a `canvas-action` event carries in its `detail`.
- * @typedef {{ name: string, surfaceId: string, sourceComponentId: string, context: { choice: string } }} CanvasAction
+ * @typedef {{ name: string, surfaceId: string, sourceComponentId: string, context: ChoiceContext }} CanvasAction
  */
 export class ChoiceError extends Error {
     /** @param {string} message */
@@ -34,6 +35,7 @@ export class ChoiceError extends Error {
 }
 export type Message = import("../renderer/types.js").Message;
 export type Component = import("../renderer/types.js").Component;
+export type ChoiceContext = import("../renderer/types.js").ChoiceContext;
 /**
  * What a `canvas-action` event carries in its `detail`.
  */
@@ -41,7 +43,5 @@ export type CanvasAction = {
     name: string;
     surfaceId: string;
     sourceComponentId: string;
-    context: {
-        choice: string;
-    };
+    context: ChoiceContext;
 };
