@@ -192,7 +192,7 @@ The note is quoted with JSON's rules, so a quote mark or a line break inside it 
 
 ## Open questions
 
-- **The catalog ID.** A2UI catalog IDs are strings, by convention URIs. Which address, before the project has a site?
+- **The catalog ID.** Settled 2026-12-26: `https://agentfellows.dev/canvas/catalogs/results/v2/catalog.json`. A2UI catalog IDs are strings, by convention URIs, and this one is an address the project owns, so no one else can take it. It works as a name before anything is served there; later the site can serve the catalog file at that address for people and tools to read. Renderers never fetch it.
 - **Charts.** A small SVG drawer of our own for four kinds, or a subset of Vega-Lite's grammar?
 - **The renderer's base.** A2UI ships official web renderers (Lit, React, Angular). Can a custom catalog's blocks sit on `@a2ui/web_core`, or is a small renderer of our own simpler?
 - **The name.** agent-canvas is chosen; check it is free on GitHub, npm and crates.io before the repository is public.

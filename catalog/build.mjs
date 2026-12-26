@@ -20,8 +20,8 @@ const here = dirname(fileURLToPath(import.meta.url));
 // total of blocks nested inside sections, which the kit checks as well.
 const LIMITS = { blocks: 200, rows: 500, points: 1000, string: 10000 };
 
-const CATALOG_ID = "https://agent-canvas.example/catalogs/results/v2/catalog.json";
-const SHOW_ID = "https://agent-canvas.example/catalogs/results/v2/show.json";
+const CATALOG_ID = "https://agentfellows.dev/canvas/catalogs/results/v2/catalog.json";
+const SHOW_ID = "https://agentfellows.dev/canvas/catalogs/results/v2/show.json";
 
 /** A string of at most 10,000 characters. */
 const str = (description) => ({ type: "string", maxLength: LIMITS.string, description });

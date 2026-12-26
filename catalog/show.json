@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://agent-canvas.example/catalogs/results/v2/show.json",
+  "$id": "https://agentfellows.dev/canvas/catalogs/results/v2/show.json",
   "title": "agent-canvas show tool input",
   "description": "The input of the `show` tool: the answer's blocks, nested.",
   "type": "object",

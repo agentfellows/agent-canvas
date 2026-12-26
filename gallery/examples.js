@@ -169,7 +169,7 @@ export const EXTRAS = [
     id: "extra-streaming",
     title: "Still arriving: one block not sent yet",
     messages: [
-      { version: "v1.0", createSurface: { surfaceId: "stream", catalogId: "https://agent-canvas.example/catalogs/results/v2/catalog.json" } },
+      { version: "v1.0", createSurface: { surfaceId: "stream", catalogId: "https://agentfellows.dev/canvas/catalogs/results/v2/catalog.json" } },
       {
         version: "v1.0",
         updateComponents: {

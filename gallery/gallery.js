@@ -59,7 +59,7 @@ async function loadEntries() {
         group: "Trial answers, flat (arm C)",
         title: `${r.task}, try ${r.try}`,
         messages: [
-          { version: "v1.0", createSurface: { surfaceId, catalogId: "https://agent-canvas.example/catalogs/results/v2/catalog.json" } },
+          { version: "v1.0", createSurface: { surfaceId, catalogId: "https://agentfellows.dev/canvas/catalogs/results/v2/catalog.json" } },
           { version: "v1.0", updateComponents: { surfaceId, components: r.final_payload.components } },
         ],
       });
