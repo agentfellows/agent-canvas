@@ -429,3 +429,12 @@ test("answer: a fallback of broken JSON text gives its words, not its braces", (
   assert.equal(result.kind, "fallback");
   assert.equal(result.text.trim(), 'Heads up. It "cannot" be undone. Back up. A. Fast. Cheap.');
 });
+
+test("an answer holds one question: the check says so, and the instructions and the tool say it first", () => {
+  const result = check({ blocks: [decision(), { component: "Section", title: "More", children: [confirm()] }] });
+  assert.equal(result.ok, false);
+  assert.deepEqual(result.problems.map((p) => [p.path, p.code]), [["/blocks/1/children/0", "second_question"]]);
+  assert.match(result.errors[0], /blocks\[1\]\.children\[0\] \(Confirm\): an answer may ask only one question/);
+  assert.match(instructions(), /Ask one question at a time\. An answer holds at most one `Decision` or `Confirm`/);
+  assert.match(mcpShowTool().description, /at most one question/);
+});

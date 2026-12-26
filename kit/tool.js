@@ -34,6 +34,7 @@ export const SHOW_DESCRIPTION =
   "For a short plain reply or routine progress, just answer in text. " +
   "Open by naming what was asked, give the answer in one sentence, then say what happens next and who does it; put supporting detail after. " +
   "A `Decision` offers two or three options with exactly one recommended, and each option says what follows if it is chosen. Never add a \"None of these\" option: the canvas adds it, with a note field. " +
+  "An answer holds at most one question (one `Decision` or `Confirm`, sections included): to ask two, show the first, wait for the answer, then show the next. " +
   "Call it with `{\"blocks\": [...]}`: each block is an object with a `component` name and its properties, and blocks have no ids. A `Section` holds other blocks in its `children`. " +
   "If the call is refused, the result lists what to fix: call `show` again with the whole corrected answer.";
 
