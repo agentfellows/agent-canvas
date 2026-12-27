@@ -3,12 +3,12 @@
 // friends resolve to types/ through package.json's `exports`).
 
 import { useRef, useState } from "react";
-import { AgentCanvas, useAgentCanvas } from "agent-canvas/react";
-import type { AgentCanvasElement, AgentCanvasProps } from "agent-canvas/react";
-import { flatten, answer } from "agent-canvas/kit";
-import type { Block, CanvasActionDetail, DecisionBlock, Message, ShowAnswer, Theme } from "agent-canvas";
-import { toText } from "agent-canvas";
-import { DARK, themeCss } from "agent-canvas/theme";
+import { AgentCanvas, useAgentCanvas } from "@agentfellows/canvas/react";
+import type { AgentCanvasElement, AgentCanvasProps } from "@agentfellows/canvas/react";
+import { flatten, answer } from "@agentfellows/canvas/kit";
+import type { Block, CanvasActionDetail, DecisionBlock, Message, ShowAnswer, Theme } from "@agentfellows/canvas";
+import { toText } from "@agentfellows/canvas";
+import { DARK, themeCss } from "@agentfellows/canvas/theme";
 
 const decision: DecisionBlock = {
   component: "Decision",

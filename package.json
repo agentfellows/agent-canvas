@@ -1,9 +1,29 @@
 {
-  "name": "agent-canvas",
-  "private": true,
+  "name": "@agentfellows/canvas",
   "type": "module",
   "description": "Agent results on a canvas: a renderer, an agent kit and an MCP server.",
   "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/agentfellows/agent-canvas.git"
+  },
+  "homepage": "https://agentfellows.dev/canvas/",
+  "bugs": {
+    "url": "https://github.com/agentfellows/agent-canvas/issues"
+  },
+  "keywords": [
+    "agent",
+    "a2ui",
+    "canvas",
+    "web-component",
+    "react",
+    "mcp",
+    "generative-ui",
+    "llm"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
   "scripts": {
     "typecheck": "tsc --noEmit",
     "types": "node scripts/types.mjs",

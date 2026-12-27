@@ -1,4 +1,4 @@
-// What `import "agent-canvas"` gives: the <agent-canvas> element (defined as a
+// What `import "@agentfellows/canvas"` gives: the <agent-canvas> element (defined as a
 // side effect of loading it), the text form, and the types of the blocks and
 // of what the canvas raises.
 

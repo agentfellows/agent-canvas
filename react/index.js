@@ -3,7 +3,7 @@
 // which does all the drawing. It has no JSX and needs no build step; JSX is
 // only a way of writing `createElement` calls.
 //
-//   import { AgentCanvas } from "agent-canvas/react";
+//   import { AgentCanvas } from "@agentfellows/canvas/react";
 //   <AgentCanvas messages={messages} theme="follow-page" onChoice={(d) => send(d)} />
 //
 // Importing this file is safe on a server (Next.js, say): the renderer only

@@ -13,15 +13,15 @@ test("a server has no browser globals here, so the test means something", () => 
   }
 });
 
-test("importing agent-canvas/react touches no browser global, and defines nothing", async () => {
-  const { AgentCanvas, useAgentCanvas } = await import("agent-canvas/react");
+test("importing @agentfellows/canvas/react touches no browser global, and defines nothing", async () => {
+  const { AgentCanvas, useAgentCanvas } = await import("@agentfellows/canvas/react");
   assert.equal(typeof useAgentCanvas, "function");
   assert.ok(AgentCanvas);
   assert.equal(typeof (/** @type {any} */ (globalThis).customElements), "undefined");
 });
 
 test("it renders the bare tag with its attributes, and none of the answer", async () => {
-  const { AgentCanvas } = await import("agent-canvas/react");
+  const { AgentCanvas } = await import("@agentfellows/canvas/react");
   const messages = [{ version: "v1.0", createSurface: { surfaceId: "answer" } }];
   const html = renderToString(
     createElement(AgentCanvas, {
@@ -43,6 +43,6 @@ test("it renders the bare tag with its attributes, and none of the answer", asyn
 });
 
 test("with no props it is just the tag", async () => {
-  const { AgentCanvas } = await import("agent-canvas/react");
+  const { AgentCanvas } = await import("@agentfellows/canvas/react");
   assert.equal(renderToString(createElement(AgentCanvas)), "<agent-canvas></agent-canvas>");
 });

@@ -12,13 +12,15 @@ A guide with every block drawn live is at **<https://agentfellows.dev/canvas/>**
 
 ## Install
 
-agent-canvas is not on npm yet, so install it from GitHub. Pin a commit so your build never changes under you:
+Install it from npm:
 
 ```sh
-npm install github:agentfellows/agent-canvas#<commit>
+npm install @agentfellows/canvas
 ```
 
-Leave off `#<commit>` to follow the main branch. It needs Node 22 or later. npm clones the repository and installs its one run-time dependency, `ajv`. The examples below import by the package's name (`agent-canvas`, `agent-canvas/kit`, `agent-canvas/react`).
+It needs Node 22 or later, and installs its one run-time dependency, `ajv`. The examples below import by the package's name (`@agentfellows/canvas`, `@agentfellows/canvas/kit`, `@agentfellows/canvas/react`). The project, the repository, the `<agent-canvas>` element and the `agent-canvas` command keep the name agent-canvas; only the npm package sits under the `@agentfellows` scope.
+
+To try changes that are not released yet, install from GitHub instead, and pin a commit so your build never changes under you: `npm install github:agentfellows/agent-canvas#<commit>`.
 
 ## Use it with your own agent
 
@@ -26,7 +28,7 @@ Four steps take an answer from a model to a person and back. The kit does the mo
 
 ```js
 // On your server
-import { answer, anthropicShowTool, choiceMessage, instructions } from "agent-canvas/kit";
+import { answer, anthropicShowTool, choiceMessage, instructions } from "@agentfellows/canvas/kit";
 
 // 1. Give the model the `show` tool and the instructions. `openaiShowTool()`
 //    and `mcpShowTool()` give the other shapes.
@@ -49,7 +51,7 @@ const next = choiceMessage(choice, result.messages); // choice is the canvas-act
 
 ```tsx
 // 3. In your page, draw it.
-import { AgentCanvas } from "agent-canvas/react"; // or <agent-canvas> without React
+import { AgentCanvas } from "@agentfellows/canvas/react"; // or <agent-canvas> without React
 
 <AgentCanvas messages={messages} theme="follow-page" onChoice={(detail) => sendToYourServer(detail)} />;
 ```
@@ -110,8 +112,8 @@ Browsers load ES modules only over http. To see the gallery, run `npm install` a
 `agent-canvas/react` is a thin layer over the same web component, with TypeScript types. It needs React 18 or later, which you already have; React is an optional peer dependency, so nobody else installs it. The package is not published yet; see Install above.
 
 ```tsx
-import { AgentCanvas } from "agent-canvas/react";
-import type { CanvasActionDetail } from "agent-canvas";
+import { AgentCanvas } from "@agentfellows/canvas/react";
+import type { CanvasActionDetail } from "@agentfellows/canvas";
 
 export function Answer({ messages }: { messages: unknown[] }) {
   return (
@@ -170,14 +172,12 @@ The kit's rules are also published as data, so another implementation, in Rust o
 
 ### Using the MCP server
 
-`agent-canvas mcp` is an MCP server over stdio, so any MCP client can use it. It offers two tools: `show`, which draws blocks on the person's canvas, and `await_choice`, which waits for the person to answer a decision or a confirmation and gives the agent their answer. Its instructions teach the agent when to use each block.
+`agent-canvas mcp` (run as `npx @agentfellows/canvas mcp`) is an MCP server over stdio, so any MCP client can use it. It offers two tools: `show`, which draws blocks on the person's canvas, and `await_choice`, which waits for the person to answer a decision or a confirmation and gives the agent their answer. Its instructions teach the agent when to use each block.
 
-Install the package (see Install above) or clone the repository and run `npm install`, then give your client the full path to `bin/agent-canvas.js`.
-
-Claude Code:
+You do not need to install anything first: `npx` fetches the package the first time. Claude Code:
 
 ```sh
-claude mcp add canvas -- node /path/to/agent-canvas/bin/agent-canvas.js mcp
+claude mcp add canvas -- npx -y @agentfellows/canvas mcp
 ```
 
 Any other MCP client takes the same command in its settings:
@@ -186,8 +186,8 @@ Any other MCP client takes the same command in its settings:
 {
   "mcpServers": {
     "canvas": {
-      "command": "node",
-      "args": ["/path/to/agent-canvas/bin/agent-canvas.js", "mcp"]
+      "command": "npx",
+      "args": ["-y", "@agentfellows/canvas", "mcp"]
     }
   }
 }
