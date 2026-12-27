@@ -1,6 +1,6 @@
 # RFC 0001: Agent results on a canvas
 
-- **Status:** Accepted, 2026-12-25, after the trial (section 7)
+- **Status:** Accepted, 2026-12-25, after the trial (section 7). Step 4 built, 2026-12-27 (see Implementation status)
 - **Created:** 2026-12-25
 - **Part:** catalog, renderer, agent kit, integration
 - **Related:** [A2UI 1.0](https://a2ui.org/specification/v1.0-a2ui/) (the protocol this speaks); AgentFellows [control-plane RFC 0015](https://github.com/agentfellows/agentfellows/blob/main/control-plane/docs/rfcs/0015-runs-as-ag-ui-events.md) (runs as AG-UI events) and [RFC 0050](https://github.com/agentfellows/agentfellows/blob/main/control-plane/docs/rfcs/0050-no-send-after-outside-content.md) (outside content)
@@ -206,7 +206,7 @@ The note is quoted with JSON's rules, so a quote mark or a line break inside it 
 1. **The trial and the catalog's schema.** Exit: the trial's results in `bench/catalog-trial/` with a README, and the catalog as JSON Schema with its instructions.
 2. **The renderer, its themes and the text form.** Exit: every block renders in the three themes at 360 and 1,200 pixels, checked by screenshots; `toText` covers every block.
 3. **The agent kit and its MCP server.** Exit: an agent on Claude Code and one on a local model draw the trial's five tasks through `agent-canvas mcp`, with repair and fall-back covered by tests.
-4. **AgentFellows.** An RFC in the AgentFellows repository, then a planner example in agent-examples whose answers arrive as a canvas.
+4. **AgentFellows (done, 2026-12-27).** An RFC in the AgentFellows repository, then a planner example in agent-examples whose answers arrive as a canvas.
 
 ## Implementation status
 
@@ -219,3 +219,5 @@ Step 3 is built: the agent kit in `kit/` (`tool.js` with the `show` tool as an M
 The React layer is built, as part of the renderer's design in section 3: `react/index.js` (the `AgentCanvas` component and a `useAgentCanvas` hook), the declaration files in `types/` (made from the JSDoc by `npm run types`, committed so an install from git needs no build, and checked by `npm run check`), and `exports` in `package.json` for the renderer, `./kit`, `./react` and `./theme`. The element gained a `reset()` method for it. It is covered by a TypeScript example that `tsc` checks, a server-rendering test, and a check in a real browser with React 18 and no bundler, run by `npm run shots`. It has been tried with React 18 only.
 
 The amendment in section 8 is built (2026-12-26): the built-in "None of these" and the note field in `renderer/blocks/choice.js`, the shared `ChoiceContext` in `renderer/choice-context.js`, `settle()` and the React `settled` prop taking it, the kit's choice message and `check` rules, the writing rules in `catalog/instructions.md` and the tool descriptions, the catalog at `v2`, and tests in the test files, in `renderer/shots.mjs` and in `test/react/browser.mjs` (a real browser).
+
+Step 4 is built (note of 2026-12-27). The AgentFellows RFC 0074 is done: the `canvas` agent setting, the `show` tool served and checked in Rust against this catalog's conformance cases, canvases stored per run and streamed as AG-UI `canvas` and `canvas_answer` events, the answer endpoint with a `runs:answer` key, the agent woken with the choice, and a console view and Questions page. The planner example in agent-examples uses this renderer. A guide site, built from `site/` by `npm run site`, is served at https://agentfellows.dev/canvas/.

@@ -4,9 +4,57 @@ agent-canvas lets an application show an agent's answers as a clear interface: a
 
 The agent never writes HTML, styles or scripts, only data in the catalog's blocks. That keeps a stranger's words that reach an agent from reaching your page as code, and lets one answer wear any skin.
 
-It speaks [A2UI](https://a2ui.org), the open protocol for agent-driven interfaces, and works with any agent: on its own, through an MCP server, or inside [AgentFellows](https://github.com/agentfellows/agentfellows).
+It speaks [A2UI](https://a2ui.org), the open protocol for agent-driven interfaces.
 
-The design is [RFC 0001](docs/rfcs/0001-agent-results-on-a-canvas.md). It is mostly built: the catalog, the renderer, the text form, the agent kit and the MCP server exist, and the AgentFellows integration does not yet.
+**agent-canvas stands alone.** It works with any agent and any backend: you give your model a tool, check what it sends, and draw the result in your page. [AgentFellows](https://github.com/agentfellows/agentfellows) is one backend that does the server side for you (see "With AgentFellows" below), and it is optional. You can also try the canvas with no code at all, through an MCP server.
+
+A guide with every block drawn live is at **<https://agentfellows.dev/canvas/>**. The design is [RFC 0001](docs/rfcs/0001-agent-results-on-a-canvas.md), and all four of its steps are built: the catalog, the renderer, the text form, the agent kit, the MCP server and the AgentFellows integration.
+
+## Install
+
+agent-canvas is not on npm yet, so install it from GitHub. Pin a commit so your build never changes under you:
+
+```sh
+npm install github:agentfellows/agent-canvas#<commit>
+```
+
+Leave off `#<commit>` to follow the main branch. It needs Node 22 or later. npm clones the repository and installs its one run-time dependency, `ajv`. The examples below import by the package's name (`agent-canvas`, `agent-canvas/kit`, `agent-canvas/react`).
+
+## Use it with your own agent
+
+Four steps take an answer from a model to a person and back. The kit does the model side and runs on your server in Node; your page needs only the renderer.
+
+```js
+// On your server
+import { answer, anthropicShowTool, choiceMessage, instructions } from "agent-canvas/kit";
+
+// 1. Give the model the `show` tool and the instructions. `openaiShowTool()`
+//    and `mcpShowTool()` give the other shapes.
+const tools = [anthropicShowTool()];
+const system = instructions({ awaitChoice: false });
+
+// 2. When the model calls `show`, check the call. A wrong call is repaired once,
+//    then falls back to the agent's words as text, so the person never sees
+//    a broken canvas.
+const result = answer(toolInput, { attempt }); // attempt is 1, then 2 after a repair
+if (result.kind === "repair") {
+  // Send result.message back as the tool's error result and let the model try again.
+} else {
+  // "ok" or "fallback": send result.messages to your page.
+}
+
+// 4. When the person has chosen, give the agent what they said.
+const next = choiceMessage(choice, result.messages); // choice is the canvas-action detail your page sent back
+```
+
+```tsx
+// 3. In your page, draw it.
+import { AgentCanvas } from "agent-canvas/react"; // or <agent-canvas> without React
+
+<AgentCanvas messages={messages} theme="follow-page" onChoice={(detail) => sendToYourServer(detail)} />;
+```
+
+The rest of this README goes into each part, and the [guide](https://agentfellows.dev/canvas/) has a page for each.
 
 ## What exists now
 
@@ -59,7 +107,7 @@ Browsers load ES modules only over http. To see the gallery, run `npm install` a
 
 ### In a React app
 
-`agent-canvas/react` is a thin layer over the same web component, with TypeScript types. It needs React 18 or later, which you already have; React is an optional peer dependency, so nobody else installs it. The package is not published yet, so for now it comes from a clone.
+`agent-canvas/react` is a thin layer over the same web component, with TypeScript types. It needs React 18 or later, which you already have; React is an optional peer dependency, so nobody else installs it. The package is not published yet; see Install above.
 
 ```tsx
 import { AgentCanvas } from "agent-canvas/react";
@@ -124,7 +172,7 @@ The kit's rules are also published as data, so another implementation, in Rust o
 
 `agent-canvas mcp` is an MCP server over stdio, so any MCP client can use it. It offers two tools: `show`, which draws blocks on the person's canvas, and `await_choice`, which waits for the person to answer a decision or a confirmation and gives the agent their answer. Its instructions teach the agent when to use each block.
 
-The package is not published yet, so run it from a clone. Install once with `npm install`, then give your client the full path to `bin/agent-canvas.js`.
+Install the package (see Install above) or clone the repository and run `npm install`, then give your client the full path to `bin/agent-canvas.js`.
 
 Claude Code:
 
@@ -157,9 +205,13 @@ Any other MCP client takes the same command in its settings:
 
 A block only reports a person's choice. Nothing a block shows can make anything happen by itself: what a choice does is decided by your application, through its own code and API. Only `Decision` and `Confirm` raise anything, and only a `canvas-action` event with the person's choice and note, which you may act on or ignore. No other block raises an action, and links open in a new tab. A note is the person's own words, plain text everywhere; treat it as you would any text a person typed.
 
-### Still to come
+### With AgentFellows
 
-- **AgentFellows integration** (RFC 0001, step 4).
+[AgentFellows](https://github.com/agentfellows/agentfellows) does the server side of the steps above, and its RFC 0074 is built. Set the `canvas` setting of an agent and its runs get the `show` tool, which the server checks in Rust against this catalog's [conformance cases](catalog/CONFORMANCE.md). Each canvas is stored with its run and streamed as AG-UI `canvas` and `canvas_answer` events. Your backend puts a person's choice to `PUT /v1/runs/{id}/canvases/{n}/answers/{block}` with a key that holds only the scope `runs:answer`, and the agent is woken with the choice, even days later. The console has a view of each run's canvases and a Questions page. Read [Show answers on a canvas](https://agentfellows.dev/docs/canvas), and see the [planner example](https://github.com/agentfellows/agent-examples/tree/main/planner), a small web app that uses this renderer.
+
+### The guide site
+
+The guide's source is in [`site/`](site): plain HTML, CSS and ES modules, with no build tool. `npm run site` assembles it with the renderer, the browser parts of the kit and the catalog into one self-contained folder, `dist-site/`, whose links are all relative, so it works under any address; it is published at <https://agentfellows.dev/canvas/>. The same script puts the catalog's two schemas at `catalogs/results/v2/`, which is where their `$id` addresses point, so the catalog's id is also a place where it can be read. Nothing ever fetches it at run time. `npm run site:check` serves the folder under `/canvas/` and checks every page for errors, sideways scrolling and broken links; `npm run shots` runs it too.
 
 ## Where it can grow
 
