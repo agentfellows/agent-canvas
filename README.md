@@ -68,7 +68,7 @@ const next = choiceMessage(choice, result.messages);
 // "You asked: Which database should we use? The person chose: Postgres [pg] (your recommendation)."
 ```
 
-The guide's [Get started](https://agentfellows.dev/canvas/get-started) page walks through each step.
+The guide's [Get started](https://agentfellows.dev/canvas/guide/get-started) page walks through each step.
 
 ## Try it without writing code
 
@@ -86,13 +86,13 @@ Ask for something like a plan or a decision. The agent prints the address of a s
 
 ## Learn more
 
-The guide at **<https://agentfellows.dev/canvas/>** has every block drawn live:
+The guide at **<https://agentfellows.dev/canvas/guide/>** has every block drawn live:
 
-- [The blocks](https://agentfellows.dev/canvas/blocks): what each one is for, with its text form.
-- [Choices](https://agentfellows.dev/canvas/choices): recommendations, "None of these", notes, and what the agent hears back.
-- [The agent kit](https://agentfellows.dev/canvas/kit): the tool, the check and its error codes, and the fall-back.
-- [Themes](https://agentfellows.dev/canvas/themes): the three themes and every colour you can change.
-- [MCP server](https://agentfellows.dev/canvas/mcp): options, and how the canvas window keeps your answers private.
+- [The blocks](https://agentfellows.dev/canvas/guide/blocks): what each one is for, with its text form.
+- [Choices](https://agentfellows.dev/canvas/guide/choices): recommendations, "None of these", notes, and what the agent hears back.
+- [The agent kit](https://agentfellows.dev/canvas/guide/kit): the tool, the check and its error codes, and the fall-back.
+- [Themes](https://agentfellows.dev/canvas/guide/themes): the three themes and every colour you can change.
+- [MCP server](https://agentfellows.dev/canvas/guide/mcp): options, and how the canvas window keeps your answers private.
 
 Porting the kit to another language? [`catalog/CONFORMANCE.md`](catalog/CONFORMANCE.md) has the test cases. The design and its decisions are in [RFC 0001](docs/rfcs/0001-agent-results-on-a-canvas.md).
 
