@@ -81,7 +81,12 @@ export async function siteChecks(browser, failures) {
         await page.setViewportSize({ width, height: 900 });
         await page.goto(`${origin}${PREFIX}${file}`);
         await page.waitForSelector("html[data-ready]", { timeout: 10000 }).catch(() => fail(`${file} at ${width}px never finished drawing`));
-        await page.evaluate("Promise.all(document.getAnimations().map((a) => a.finished.catch(() => {})))");
+        // A canvas fades its blocks in inside its shadow root, which the page's own
+        // getAnimations() does not list, so ask each canvas. A picture taken halfway
+        // looks washed out. (Looping animations, such as a spinner, are not waited for.)
+        await page.evaluate(
+          "Promise.all([...document.querySelectorAll('agent-canvas')].flatMap((c) => c.shadowRoot.getAnimations().filter((a) => a.effect.getTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {}))))",
+        );
         await page.waitForTimeout(150);
         ran += 1;
 
