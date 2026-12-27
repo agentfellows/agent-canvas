@@ -1,0 +1,39 @@
+name: publish
+
+# When a person publishes a GitHub release, the package goes to npm. It can
+# also be run by hand from the Actions tab, on a tag.
+#
+# Trusted publishing: the job swaps GitHub's OIDC token for a short-lived one
+# on npm, so no npm token is stored. It needs the package's Trusted Publisher
+# setting on npmjs.com (organization agentfellows, repository agent-canvas,
+# workflow publish.yml, environment npm). The very first publish of a new
+# package cannot use it and is done by hand.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  npm:
+    runs-on: ubuntu-latest
+    # The environment's deployment rule allows tags only.
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # No registry-url here: it makes setup-node write a placeholder
+      # NODE_AUTH_TOKEN, and npm would try that fake token instead of the
+      # OIDC login. npm publishes to registry.npmjs.org by default.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      # Trusted publishing needs npm 11.5.1 or later.
+      - run: npm install --global npm@11
+      - run: npm ci
+      - run: npm run check
+      - run: npm publish --provenance --access public
