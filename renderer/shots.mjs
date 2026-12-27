@@ -19,6 +19,7 @@ import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
 import { startServer } from "../gallery/serve.mjs";
 import { reactChecks } from "../test/react/browser.mjs";
+import { siteChecks } from "../test/site-check.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const SHOTS = join(here, "shots");
@@ -149,6 +150,8 @@ try {
   await interactions(browser);
   drawn += await reactChecks(browser, `http://127.0.0.1:${server.port}`, failures);
   console.log("React component checks run");
+  drawn += await siteChecks(browser, failures);
+  console.log("Guide site checks run");
 
   if (makeSheets && only === "") await buildSheets(entries);
 } finally {

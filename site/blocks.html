@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The blocks | agent-canvas</title>
+<meta name="description" content="All fourteen blocks of the agent-canvas catalog, each drawn live.">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<main>
+<h1>The blocks</h1>
+<p class="lead">The catalog has fourteen blocks. Each one is named for what it means, never for how it looks, so the same answer can wear any theme. Every block below is drawn live from its example in the catalog's instructions, with the same data an agent would send.</p>
+<p>Blocks that hold others, as <code>Section</code> does, are the only ones with children. Most answers need three to eight blocks. For progress or news that nothing changed, a line of text is better than a canvas.</p>
+<div id="blocks"></div>
+
+<script type="module">
+import { draw, flatten, toText, ready } from "./site.js";
+
+const PURPOSE = {
+  Section: "A titled group of blocks, to give a longer answer parts such as Risks and Next steps.",
+  Text: "Prose for what no other block says, with a little Markdown: bold, italic, code, lists and https links.",
+  Callout: "A note the person should notice, with a tone: info, success, warning or danger.",
+  Tags: "A few short labels, such as a status, an owner or a category.",
+  Highlight: "A passage worth marking, with a note on why it matters.",
+  KeyFacts: "A few labelled values to read at a glance: totals, dates, counts.",
+  Table: "Rows and columns, for comparing things on the same measures.",
+  Chart: "Numbers as a picture: bars, lines, areas or a donut, drawn as SVG by the renderer.",
+  Steps: "Things to do, in order, each with a status and an optional owner.",
+  Timeline: "What happened, or will happen, and when, in time order.",
+  Milestones: "A plan broken into stages, each with a due date, what it delivers and a status.",
+  Progress: "How far something has come, as a value out of a maximum.",
+  Decision: "A choice for the person: two or three options, one recommended, and a quiet way out.",
+  Confirm: "A question about whether to go on, with what happens if the person does.",
+};
+
+const text = await (await fetch("./catalog/instructions.md")).text();
+const target = document.getElementById("blocks");
+for (const match of text.matchAll(/```json\n(.*?)\n```/gs)) {
+  const block = JSON.parse(match[1]);
+  const name = block.component;
+  if (name === "Section") block.children = [{ component: "Text", text: "Blocks go inside a section, in order." }];
+
+  const entry = document.createElement("section");
+  entry.className = "block-entry";
+  entry.id = name.toLowerCase();
+  entry.innerHTML = `<h3></h3><p></p><div class="demo"></div>
+    <details><summary>Text form</summary><pre><code></code></pre></details>
+    <details><summary>What the agent sends</summary><pre><code></code></pre></details>`;
+  entry.querySelector("h3").textContent = name;
+  entry.querySelector("p").textContent = PURPOSE[name] ?? "";
+  const { messages } = draw(entry.querySelector(".demo"), { show: { blocks: [block] } });
+  const codes = entry.querySelectorAll("code");
+  codes[0].textContent = toText(messages);
+  codes[1].textContent = JSON.stringify(block, null, 2);
+  target.append(entry);
+}
+ready();
+</script>
+</main>
+</body>
+</html>

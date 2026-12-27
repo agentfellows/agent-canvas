@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>With AgentFellows | agent-canvas</title>
+<meta name="description" content="What the AgentFellows backend does for agent-canvas.">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<main>
+<h1>With AgentFellows</h1>
+<p class="lead">agent-canvas works with any backend. <a href="https://agentfellows.dev">AgentFellows</a>, the open-source backend for agent apps, does the server side for you, so your page only has to draw.</p>
+
+<h2>What the backend does</h2>
+<ul>
+  <li><strong>Gives the agent the tool.</strong> Set <code>canvas</code> to <code>on</code> in an agent's settings and its runs get <code>show</code>, with short instructions on when to use each block. In the console it is the setting <strong>Answers on a canvas</strong>.</li>
+  <li><strong>Checks every call.</strong> The server checks each call against this catalog, in Rust, using the same conformance cases this site's kit passes. A wrong call is repaired once, then falls back to text.</li>
+  <li><strong>Stores each canvas with its run,</strong> and streams it to your backend as an AG-UI event, so a page can follow a run as it happens or read it later. A canvas is made once and never changed.</li>
+  <li><strong>Keeps the person's answer.</strong> Your backend puts the choice to <code>PUT /v1/runs/{id}/canvases/{n}/answers/{block}</code> with a key that holds only the scope <code>runs:answer</code>, so a leaked key could answer canvases and do nothing else.</li>
+  <li><strong>Wakes the agent with the choice,</strong> even days later. The agent holds nothing while the person thinks. It hears a message just like the one on <a href="choices.html">Choices</a>.</li>
+  <li><strong>Shows them in the console,</strong> with a view of each run's canvases and a Questions page for answers still waiting.</li>
+</ul>
+<p>Your page stays simple. It draws <code>messages</code> with <code>&lt;AgentCanvas&gt;</code> or the web component, passes the answers given so far as <code>settled</code>, and sends each choice to your own backend. The page never holds an AgentFellows key.</p>
+
+<h2>Read more</h2>
+<ul>
+  <li><a href="https://agentfellows.dev/docs/canvas">Show answers on a canvas</a>, the AgentFellows guide page, with the code for turning it on, reading canvases and sending choices back.</li>
+  <li>The <a href="https://github.com/agentfellows/agent-examples/tree/main/planner">planner example</a>: a small web app where a person asks for a plan and receives it as a canvas, with a question they can answer the next day. It uses this renderer.</li>
+</ul>
+<script type="module">import { ready } from "./site.js"; ready();</script>
+</main>
+</body>
+</html>

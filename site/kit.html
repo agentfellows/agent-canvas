@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The agent kit | agent-canvas</title>
+<meta name="description" content="The show tool, the check, repair and fall-back, and the choice message.">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<main>
+<h1>The agent kit</h1>
+<p class="lead">The kit is for an application that calls a model itself. It gives the model a tool, checks what the model sends, and turns a person's choice into the agent's next message. It runs in Node 22 or later, on your server.</p>
+
+<h2>The show tool</h2>
+<p>The agent draws by calling one tool, <code>show</code>, with <code>{ "blocks": [...] }</code>. The kit gives the tool in the three shapes in common use. Each carries the catalog's schema and a short description:</p>
+<script type="text/x-code">
+import { anthropicShowTool, openaiShowTool, mcpShowTool, instructions } from "agent-canvas/kit";
+
+anthropicShowTool();  // { name, description, input_schema }
+openaiShowTool();     // { type: "function", function: { name, description, parameters } }
+mcpShowTool();        // { name, title, description, inputSchema }
+
+const system = instructions({ awaitChoice: false });
+</script>
+<p><code>instructions()</code> returns the catalog's writing guide for your system prompt. It says when each block fits, and how to write an answer: open by naming what was asked, give the answer in one sentence, say what happens next and who does it, and put detail after. Pass <code>awaitChoice: false</code> when your application brings the person's answer back itself as a message. For a model that struggles with the full schema, each tool function takes <code>{ outline: true }</code> for a short one, and <code>instructions({ schema: true })</code> then carries the full schema as text.</p>
+
+<h2>check</h2>
+<p><code>check(input)</code> says whether an answer is valid, and when it is not, what to fix. It holds the schema's rules and a few only code can hold: a recommendation must name one of the options, a decision has two or three options, an option may not be only a way out such as "None of these", and a canvas holds one question.</p>
+<script type="text/x-code">
+const result = check(toolInput);
+// { ok: false,
+//   errors: ["blocks[0] (Decision).recommended: \"c\" is not one of the option ids. ..."],
+//   problems: [{ path: "/blocks/0/recommended", code: "unknown_option", message: "..." }] }
+</script>
+<p><code>errors</code> is written for a model: where the problem is, what is wrong and what is allowed. <code>problems</code> carries a stable <code>path</code> and <code>code</code> for programs. These are all the codes, read live from the conformance file:</p>
+<div id="codes"><p class="muted">Loading the codes.</p></div>
+
+<h2>answer: check, repair, fall back</h2>
+<p><code>answer</code> runs the check and decides what happens next, so a person never sees a broken or empty canvas.</p>
+<script type="text/x-code">
+let attempt = 1;
+const result = answer(toolInput, { attempt, surfaceId: "answer" });
+
+if (result.kind === "repair") {
+  // Give result.message back as the tool's result, as an error, and let the model try once more.
+  attempt = 2;
+} else {
+  // result.kind is "ok" or "fallback".
+  // Draw result.messages. Keep result.text, the same answer as Markdown, in the agent's history.
+}
+</script>
+<ul>
+  <li><strong>ok.</strong> The call was valid. You get the A2UI messages and the text form.</li>
+  <li><strong>repair.</strong> The first call was wrong. You get a message that lists what to fix, to send back to the model.</li>
+  <li><strong>fallback.</strong> The second call was wrong too. The agent's own words are shown as a plain text block, and you get that, so the person still sees something useful.</li>
+</ul>
+
+<h2>choiceMessage</h2>
+<p>When a person chooses, the canvas raises <code>canvas-action</code>. <code>choiceMessage(event.detail, messages)</code> checks that the action names a real block and a real option, and writes what the agent reads next:</p>
+<script type="text/x-code">
+You asked: Which database should we use? The person chose: SQLite [sqlite] (you recommended Postgres). Their note: "It is only a demo."
+</script>
+<p>If something is off it throws a <code>ChoiceError</code> with a stable code. These are the codes:</p>
+<div id="choice-codes"></div>
+
+<h2>flatten</h2>
+<p>Models write nested JSON most reliably, and A2UI is a flat list of components with ids. <code>flatten(show)</code> turns the first into the second, with deterministic ids (<code>decision_1</code>, <code>table_2</code>, and so on). <code>answer</code> and the React component call it for you.</p>
+
+<h2>For ports to other languages</h2>
+<p>The kit's rules are also published as data, so an implementation in Rust or any other language can be tested against them. <a href="catalog/conformance.json">conformance.json</a> holds the cases, each with an input and the exact result it must give, and <a href="catalog/CONFORMANCE.md">CONFORMANCE.md</a> says how to use them. The file is written by a script from the kit itself, so it cannot drift. A server that passes the cases behaves as the kit does.</p>
+<p>The catalog itself is a pair of JSON Schema files, <a href="catalogs/results/v2/show.json">show.json</a> for the nested answer and <a href="catalogs/results/v2/catalog.json">catalog.json</a> for the flat form. The catalog's id is that address on agentfellows.dev. It is also where you can read the catalog, though nothing ever fetches it at run time.</p>
+
+<script type="module">
+import { ready } from "./site.js";
+
+const spec = await (await fetch("./catalog/conformance.json")).json();
+function table(into, codes) {
+  const t = document.createElement("table");
+  t.className = "plain";
+  t.innerHTML = "<thead><tr><th>Code</th><th>What it means</th></tr></thead><tbody></tbody>";
+  for (const [code, meaning] of Object.entries(codes)) {
+    const tr = document.createElement("tr");
+    const a = document.createElement("td");
+    const c = document.createElement("code");
+    c.textContent = code;
+    a.append(c);
+    const b = document.createElement("td");
+    b.textContent = meaning;
+    tr.append(a, b);
+    t.tBodies[0].append(tr);
+  }
+  into.replaceChildren(t);
+}
+table(document.getElementById("codes"), spec.errorCodes);
+table(document.getElementById("choice-codes"), spec.choiceErrorCodes);
+ready();
+</script>
+</main>
+</body>
+</html>
