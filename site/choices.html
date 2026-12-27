@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Choices | agent-canvas</title>
+<meta name="description" content="How a person answers a Decision or a Confirm, and what the agent receives.">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<main>
+<h1>Choices</h1>
+<p class="lead">Two blocks ask a question: <code>Decision</code> picks between options, and <code>Confirm</code> asks whether to go on. They are the only blocks that send anything back, and only when a person chooses.</p>
+
+<h2>Try one</h2>
+<div class="demo" id="decide"></div>
+<p>The recommended option is marked and already selected, so a person who agrees only has to confirm. Nothing is sent until they press the button. When they do, the canvas raises a <code>canvas-action</code> event, and this is what your page receives:</p>
+<div class="log" id="event">Choose an option above to see it.</div>
+<p>The kit turns that into the sentence the agent reads as its next message:</p>
+<div class="log" id="message">Waiting for a choice.</div>
+
+<h2>The recommendation</h2>
+<p>A <code>Decision</code> has two or three options and exactly one is recommended, with a sentence saying why. A <code>Confirm</code> recommends <code>proceed</code> or <code>stop</code>. The agent says what follows from each option, so the person is choosing between outcomes.</p>
+
+<h2>None of these, and a note</h2>
+<p>Every decision gets a quiet "None of these" button, drawn by the canvas. The agent does not add it and cannot remove it, because a person needs a way out that is none of the agent's options. The kit even refuses an option whose title is only a way out.</p>
+<p>A decision or a confirmation also has a short field, "Add a note (optional)". The note goes to the agent as the person's own words, quoted and labelled, so it cannot pass for the kit's own sentence. It is cut to 1,000 characters and is plain text everywhere. The three shapes of <code>context</code> are:</p>
+<script type="text/x-code">
+{ "choice": "night" }
+{ "choice": "night", "note": "Only if someone is on call." }
+{ "choice": null, "declined": true, "note": "I want both." }
+</script>
+
+<h2>One question per canvas</h2>
+<p>An answer holds at most one <code>Decision</code> or <code>Confirm</code>, in a section too. A second one is refused with the code <code>second_question</code> and a note telling the agent to show one, wait for the answer, then show the next. That way each answer is one clear reply, and the agent always knows which question was answered.</p>
+
+<h2>The settled view</h2>
+<p>Once a person has chosen, the block shows what they chose and stops taking input. The same view is how you show an answer given earlier, for example when a page is reopened days later: call <code>canvas.settle(id, context)</code>, or pass <code>settled</code> to the React component.</p>
+<div class="demo" id="settled"></div>
+
+<h2>What your page does with it</h2>
+<p>A block only reports a choice. What the choice does is decided by your application, through its own code and API. A note is text a person typed, so treat it like any other.</p>
+
+<script type="module">
+import { draw, ready } from "./site.js";
+import { choiceMessage } from "./kit/choice.js";
+
+const show = { blocks: [
+  { component: "Text", text: "The nightly backup failed twice this week." },
+  { component: "Decision", question: "How should I handle the backup?",
+    options: [
+      { id: "retry", title: "Retry now", summary: "I will run the backup again and tell you if it fails." },
+      { id: "move", title: "Move it to 03:00", summary: "I will change the schedule, then check it tomorrow." },
+    ],
+    recommended: "move", why: "Both failures happened while the database was busy." },
+] };
+
+const { canvas, messages } = draw(document.getElementById("decide"), { show });
+canvas.addEventListener("canvas-action", (event) => {
+  document.getElementById("event").textContent = JSON.stringify(event.detail, null, 2);
+  document.getElementById("message").textContent = choiceMessage(event.detail, messages);
+});
+
+draw(document.getElementById("settled"), { show, settle: [["decision_1", { choice: "retry", note: "Thanks, try it now." }]] });
+ready();
+</script>
+</main>
+</body>
+</html>

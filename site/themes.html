@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Themes | agent-canvas</title>
+<meta name="description" content="The three themes of agent-canvas and the --canvas-* tokens that restyle it.">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<main>
+<h1>Themes</h1>
+<p class="lead">The agent never chooses colours, fonts or sizes. Your page does, with CSS custom properties that all begin with <code>--canvas-</code>.</p>
+
+<h2>Three themes</h2>
+<p>Pick one with the <code>theme</code> attribute. The default look is the near-black and white of agentfellows.dev, with soft greys, serif headings and five muted accents.</p>
+<ul>
+  <li><strong>dark</strong> is the default.</li>
+  <li><strong>light</strong> is the same look on a pale ground.</li>
+  <li><strong>follow-page</strong> takes your page's font and text colour, paints no background of its own and draws surfaces and borders as shades of your text, so the canvas melts into your page.</li>
+</ul>
+<div id="three"></div>
+
+<h2>Change a few tokens</h2>
+<p>Set tokens on the <code>&lt;agent-canvas&gt;</code> element itself. A rule in your page beats the theme's own. Setting them on an ancestor such as <code>body</code> does not work, because the theme sets each token on the element. Choose a preset to see it:</p>
+<div class="row" id="presets"></div>
+<script type="text/x-code" id="css">
+agent-canvas {
+  --canvas-accent: #c2410c;
+  --canvas-radius: 2px;
+}
+</script>
+<div class="demo" id="override"></div>
+
+<h2>Every token</h2>
+<p>For finer changes, each main part of a block also has a <code>part</code> name, so <code>agent-canvas::part(callout)</code> reaches it. These are all the tokens, read live from the renderer:</p>
+<div id="tokens"></div>
+<p>The canvas downloads no fonts and fetches nothing at all. It names Figtree and JetBrains Mono first and uses them when your page has loaded them. Otherwise the system's fonts stand in.</p>
+
+<script type="module">
+import { draw, ready } from "./site.js";
+import { TOKENS } from "./renderer/theme.js";
+
+const show = { blocks: [
+  { component: "Callout", tone: "success", title: "All checks passed", text: "The build is ready to go out." },
+  { component: "Progress", label: "Tests passing", value: 182, max: 200 },
+  { component: "Confirm", question: "Release it now?", consequence: "Customers see the change within a minute.", recommended: "proceed" },
+] };
+
+const three = document.getElementById("three");
+for (const theme of ["dark", "light", "follow-page"]) {
+  const h = document.createElement("h3");
+  h.textContent = theme;
+  const box = document.createElement("div");
+  box.className = "demo";
+  three.append(h, box);
+  draw(box, { show, theme });
+}
+
+const { canvas } = draw(document.getElementById("override"), { show });
+const PRESETS = {
+  "Default": {},
+  "Clay accent, square corners": { "--canvas-accent": "#c2410c", "--canvas-accent-text": "#ffffff", "--canvas-radius": "2px", "--canvas-radius-sm": "2px" },
+  "Roomy and large": { "--canvas-font-size": "17px", "--canvas-space": "0.35rem" },
+};
+const known = Object.keys(PRESETS["Clay accent, square corners"]).concat("--canvas-font-size", "--canvas-space");
+const row = document.getElementById("presets");
+for (const [name, tokens] of Object.entries(PRESETS)) {
+  const b = document.createElement("button");
+  b.className = "switch";
+  b.textContent = name;
+  b.addEventListener("click", () => {
+    for (const t of known) canvas.style.removeProperty(t);
+    for (const [t, v] of Object.entries(tokens)) canvas.style.setProperty(t, v);
+  });
+  row.append(b);
+}
+
+const table = document.createElement("table");
+table.className = "plain";
+table.innerHTML = "<thead><tr><th>Token</th><th>What it is for</th></tr></thead><tbody></tbody>";
+for (const [token, what] of Object.entries(TOKENS)) {
+  const tr = document.createElement("tr");
+  const a = document.createElement("td");
+  const c = document.createElement("code");
+  c.textContent = token;
+  a.append(c);
+  const b = document.createElement("td");
+  b.textContent = what;
+  tr.append(a, b);
+  table.tBodies[0].append(tr);
+}
+document.getElementById("tokens").append(table);
+ready();
+</script>
+</main>
+</body>
+</html>

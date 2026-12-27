@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Overview | agent-canvas</title>
+<meta name="description" content="A guide to agent-canvas: agent answers drawn as clear, themed blocks.">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<main>
+<h1>Show an agent's answer as something you can read at a glance</h1>
+<p class="lead">An agent often has more to say than a paragraph can hold: a choice between three options with a recommendation, a plan in stages, a timeline of what happened. agent-canvas lets the agent say which of these it means, and draws it in your page, in your look.</p>
+
+<div class="demo" id="overview-demo"></div>
+<p class="muted">That is a real canvas, drawn by the real renderer. The agent wrote only data. Try the buttons, and use the switch at the top to change the theme.</p>
+
+<h2>How it works</h2>
+<p>The agent describes its answer in a small catalog of fourteen blocks, such as a callout, a table, a chart, a timeline, a decision. It sends data only: never HTML, styles or scripts. Your page draws the blocks with a web component, <code>&lt;agent-canvas&gt;</code>, in the colours and fonts you choose, and each block fits itself to the space it is given, from a wide page to a narrow chat pane.</p>
+<p>Because the agent never writes markup, words from a stranger that reach the agent cannot reach your page as code. Every answer also has a plain text form, so nothing is ever blank.</p>
+
+<h2>Who it is for</h2>
+<ul>
+  <li>People who build an application with an agent in it, and want its answers to look like part of the application.</li>
+  <li>People who want to give a person a clear way to answer an agent, with the agent's recommendation marked, and to hear that answer back.</li>
+  <li>People who want to try it first: there is a small MCP server that shows canvases in a window on your own computer.</li>
+</ul>
+
+<h2>On its own, or with AgentFellows</h2>
+<p>agent-canvas stands alone. It works with any agent and any backend: you give your model the <code>show</code> tool, check what it sends, and draw the result in your page. The <a href="get-started.html">Get started</a> page shows how.</p>
+<p><a href="https://agentfellows.dev">AgentFellows</a> is one backend that does the server side for you: it gives your agents the tool, checks the calls, stores each canvas with its run, keeps the person's answer and wakes the agent with it. Read <a href="agentfellows.html">With AgentFellows</a> for what that looks like.</p>
+
+<h2>Where to go next</h2>
+<div class="cards">
+  <a class="card" href="get-started.html"><h3>Get started</h3><p>Install it and draw your first canvas.</p></a>
+  <a class="card" href="blocks.html"><h3>The blocks</h3><p>All fourteen, each drawn live.</p></a>
+  <a class="card" href="choices.html"><h3>Choices</h3><p>How a person answers, and what the agent hears.</p></a>
+  <a class="card" href="kit.html"><h3>The agent kit</h3><p>Tools, checks, repair and fall-back.</p></a>
+</div>
+
+<script type="module">
+import { draw, ready } from "./site.js";
+draw(document.getElementById("overview-demo"), { show: { blocks: [
+  { component: "Callout", tone: "warning", title: "The migration cannot be undone", text: "Once the old column is dropped, its values cannot be restored from the app." },
+  { component: "KeyFacts", items: [{ label: "Rows to move", value: "48,200" }, { label: "Estimated time", value: "12 min" }] },
+  { component: "Decision", question: "When should I run the migration?",
+    options: [
+      { id: "now", title: "Now", summary: "I will start straight away and report back when it finishes." },
+      { id: "night", title: "Tonight at 22:00", summary: "I will wait until traffic is low, then start." },
+    ],
+    recommended: "night", why: "Fewer people are using the app tonight, and you can watch the first few minutes." },
+] } });
+ready();
+</script>
+</main>
+</body>
+</html>

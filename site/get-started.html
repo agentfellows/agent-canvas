@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Get started | agent-canvas</title>
+<meta name="description" content="Install agent-canvas and draw your first canvas, in a plain page or in React.">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<main>
+<h1>Get started</h1>
+<p class="lead">You need a page that can load JavaScript modules. Nothing else is required to draw a canvas.</p>
+
+<h2>Install</h2>
+<p>agent-canvas is not on npm yet, so install it from GitHub. Pin a commit so your build never changes under you:</p>
+<script type="text/x-code">
+npm install github:agentfellows/agent-canvas#COMMIT
+</script>
+<p>Replace <code>COMMIT</code> with a commit from the <a href="https://github.com/agentfellows/agent-canvas/commits/main">repository's history</a>, or leave off the <code>#COMMIT</code> to follow the main branch. The package needs Node 22 or later. The renderer has no run-time dependencies; the agent kit has one, <code>ajv</code>, which checks answers against the catalog.</p>
+
+<h2>In a plain page</h2>
+<p>The renderer is plain ES modules with no build step. Load it, and <code>&lt;agent-canvas&gt;</code> exists. Give it A2UI messages, or build them from the nested answer an agent writes with <code>flatten</code>:</p>
+<script type="text/x-code">
+<agent-canvas theme="dark"></agent-canvas>
+
+<script type="module">
+  import "agent-canvas";                       // defines <agent-canvas>
+  import { flatten } from "agent-canvas/kit";  // the nested answer, made into messages
+
+  const canvas = document.querySelector("agent-canvas");
+  const messages = flatten({
+    blocks: [
+      { component: "Callout", tone: "info", title: "Done", text: "The report is ready." },
+    ],
+  });
+  for (const message of messages) canvas.receive(message); // as each one arrives
+<\/script>
+</script>
+<p>The page needs a bundler or an import map to resolve those names. Without either, import the files by path instead, for example <code>./node_modules/agent-canvas/renderer/canvas.js</code>, from a page served over http (browsers do not load modules from a file). The <code>theme</code> is <code>dark</code> (the default), <code>light</code> or <code>follow-page</code>. See <a href="themes.html">Themes</a>.</p>
+<p>Here is that same code, running:</p>
+<div class="demo" id="first"></div>
+
+<h2>In React</h2>
+<p>The React component is a thin layer over the same element. React 18 or later is an optional peer dependency, so nobody else has to install it.</p>
+<script type="text/x-code">
+import { AgentCanvas } from "agent-canvas/react";
+
+export function Answer({ messages }: { messages: unknown[] }) {
+  return (
+    <div style={{ maxWidth: 640 }}> {/* the canvas takes its width from here */}
+      <AgentCanvas
+        messages={messages}        // or answer={{ blocks: [...] }}
+        theme="follow-page"
+        onChoice={(detail) => console.log(detail.context.choice)}
+        settled={{ decision_1: { choice: "pg" } }} // answers given earlier
+      />
+    </div>
+  );
+}
+</script>
+<p>When <code>messages</code> only grows, the new ones are sent to the canvas. When it is replaced or shortened, the canvas is cleared and drawn again. Importing the component is safe on a server, such as Next.js: the server renders the bare tag and the browser draws into it.</p>
+
+<h2>Use it with your own agent</h2>
+<p>The pieces, in the order an answer travels:</p>
+<ol>
+  <li>Give the model the <code>show</code> tool from <a href="kit.html">the kit</a>, in Anthropic, OpenAI or MCP form.</li>
+  <li>When the model calls it, run the call through the kit's <code>answer</code>. If it is wrong, the model is told what to fix once. After a second failure its words are shown as plain text.</li>
+  <li>Draw the messages with <code>&lt;agent-canvas&gt;</code> or <code>&lt;AgentCanvas&gt;</code>.</li>
+  <li>When the person chooses, turn the choice into the agent's next message with <code>choiceMessage</code>.</li>
+</ol>
+<p>Each step is described on <a href="kit.html">The agent kit</a>. In short:</p>
+<script type="text/x-code">
+import { answer, anthropicShowTool, choiceMessage, instructions } from "agent-canvas/kit";
+
+const tools = [anthropicShowTool()];
+const system = instructions({ awaitChoice: false });
+
+// when the model calls `show`:
+const result = answer(toolInput, { attempt });  // attempt is 1, then 2 after a repair
+if (result.kind === "repair") {
+  // send result.message back as the tool's error result, and let the model try once more
+} else {
+  // "ok" or "fallback": draw result.messages, and keep result.text in the agent's history
+}
+
+// when the page raises `canvas-action`:
+const next = choiceMessage(event.detail, result.messages);
+</script>
+<p>The kit runs where Node runs, on your server. The page needs only the renderer.</p>
+
+<script type="module">
+import { draw, flatten, ready } from "./site.js";
+draw(document.getElementById("first"), { show: { blocks: [
+  { component: "Callout", tone: "info", title: "Done", text: "The report is ready." },
+] } });
+ready();
+</script>
+</main>
+</body>
+</html>

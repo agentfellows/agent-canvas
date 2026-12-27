@@ -14,6 +14,8 @@
     "check": "npm run types:check && npm run typecheck && npm test && npm run catalog",
     "gallery": "node gallery/serve.mjs",
     "shots": "node renderer/shots.mjs",
+    "site": "node scripts/site.mjs",
+    "site:check": "node test/site-check.mjs",
     "mcp": "node bin/agent-canvas.js mcp"
   },
   "devDependencies": {
