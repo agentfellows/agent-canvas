@@ -122,7 +122,12 @@ a.card:hover { background: var(--surface-alt); }
 footer { border-top: 1px solid var(--border); padding: 20px; color: var(--muted); font-size: 0.88rem; text-align: center; }
 
 @media (max-width: 600px) {
-  table.plain td:first-child { white-space: normal; overflow-wrap: anywhere; }
+  /* On a phone each row becomes a code with its meaning beneath it. */
+  table.plain, table.plain tbody { display: block; }
+  table.plain thead { display: none; }
+  table.plain tr { display: block; padding: 8px 0; border-bottom: 1px solid var(--border); }
+  table.plain td { display: block; border: 0; padding: 0; }
+  table.plain td:first-child { white-space: normal; }
 }
 
 @media (min-width: 900px) {
