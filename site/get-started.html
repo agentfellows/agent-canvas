@@ -13,11 +13,11 @@
 <p class="lead">You need a page that can load JavaScript modules. Nothing else is required to draw a canvas.</p>
 
 <h2>Install</h2>
-<p>agent-canvas is not on npm yet, so install it from GitHub. Pin a commit so your build never changes under you:</p>
+<p>Install it from npm:</p>
 <script type="text/x-code">
-npm install github:agentfellows/agent-canvas#COMMIT
+npm install @agentfellows/canvas
 </script>
-<p>Replace <code>COMMIT</code> with a commit from the <a href="https://github.com/agentfellows/agent-canvas/commits/main">repository's history</a>, or leave off the <code>#COMMIT</code> to follow the main branch. The package needs Node 22 or later. The renderer has no run-time dependencies; the agent kit has one, <code>ajv</code>, which checks answers against the catalog.</p>
+<p>The package needs Node 22 or later. The renderer has no run-time dependencies; the agent kit has one, <code>ajv</code>, which checks answers against the catalog. The project, the <code>&lt;agent-canvas&gt;</code> element and the <code>agent-canvas</code> command keep their name; only the npm package sits under the <code>@agentfellows</code> scope. To try changes that are not released yet, install from GitHub with <code>npm install github:agentfellows/agent-canvas#COMMIT</code>, using a commit from the <a href="https://github.com/agentfellows/agent-canvas/commits/main">repository's history</a>.</p>
 
 <h2>In a plain page</h2>
 <p>The renderer is plain ES modules with no build step. Load it, and <code>&lt;agent-canvas&gt;</code> exists. Give it A2UI messages, or build them from the nested answer an agent writes with <code>flatten</code>:</p>
@@ -25,8 +25,8 @@ npm install github:agentfellows/agent-canvas#COMMIT
 <agent-canvas theme="dark"></agent-canvas>
 
 <script type="module">
-  import "agent-canvas";                       // defines <agent-canvas>
-  import { flatten } from "agent-canvas/kit";  // the nested answer, made into messages
+  import "@agentfellows/canvas";                      // defines <agent-canvas>
+  import { flatten } from "@agentfellows/canvas/kit";  // the nested answer, made into messages
 
   const canvas = document.querySelector("agent-canvas");
   const messages = flatten({
@@ -37,14 +37,14 @@ npm install github:agentfellows/agent-canvas#COMMIT
   for (const message of messages) canvas.receive(message); // as each one arrives
 <\/script>
 </script>
-<p>The page needs a bundler or an import map to resolve those names. Without either, import the files by path instead, for example <code>./node_modules/agent-canvas/renderer/canvas.js</code>, from a page served over http (browsers do not load modules from a file). The <code>theme</code> is <code>dark</code> (the default), <code>light</code> or <code>follow-page</code>. See <a href="themes.html">Themes</a>.</p>
+<p>The page needs a bundler or an import map to resolve those names. Without either, import the files by path instead, for example <code>./node_modules/@agentfellows/canvas/renderer/canvas.js</code>, from a page served over http (browsers do not load modules from a file). The <code>theme</code> is <code>dark</code> (the default), <code>light</code> or <code>follow-page</code>. See <a href="themes.html">Themes</a>.</p>
 <p>Here is that same code, running:</p>
 <div class="demo" id="first"></div>
 
 <h2>In React</h2>
 <p>The React component is a thin layer over the same element. React 18 or later is an optional peer dependency, so nobody else has to install it.</p>
 <script type="text/x-code">
-import { AgentCanvas } from "agent-canvas/react";
+import { AgentCanvas } from "@agentfellows/canvas/react";
 
 export function Answer({ messages }: { messages: unknown[] }) {
   return (
@@ -71,7 +71,7 @@ export function Answer({ messages }: { messages: unknown[] }) {
 </ol>
 <p>Each step is described on <a href="kit.html">The agent kit</a>. In short:</p>
 <script type="text/x-code">
-import { answer, anthropicShowTool, choiceMessage, instructions } from "agent-canvas/kit";
+import { answer, anthropicShowTool, choiceMessage, instructions } from "@agentfellows/canvas/kit";
 
 const tools = [anthropicShowTool()];
 const system = instructions({ awaitChoice: false });

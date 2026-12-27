@@ -13,17 +13,17 @@
 <p class="lead">The quickest way to see a canvas with a real agent. <code>agent-canvas mcp</code> is an MCP server over stdio, so any MCP client can use it, and it opens a small canvas window on your own computer. It is a tool for trying things out while you build.</p>
 
 <h2>Set it up</h2>
-<p>Install the package as shown in <a href="get-started.html">Get started</a>, then give your client the command. For Claude Code:</p>
+<p>You do not need to install anything first, because <code>npx</code> fetches the package the first time. Give your client the command. For Claude Code:</p>
 <script type="text/x-code">
-claude mcp add canvas -- node /path/to/agent-canvas/bin/agent-canvas.js mcp
+claude mcp add canvas -- npx -y @agentfellows/canvas mcp
 </script>
 <p>Any other MCP client takes the same command in its settings:</p>
 <script type="text/x-code">
 {
   "mcpServers": {
     "canvas": {
-      "command": "node",
-      "args": ["/path/to/agent-canvas/bin/agent-canvas.js", "mcp"]
+      "command": "npx",
+      "args": ["-y", "@agentfellows/canvas", "mcp"]
     }
   }
 }

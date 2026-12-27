@@ -88,7 +88,7 @@ The renderer is a set of web components, so it works in React, Vue, Svelte, a pl
 - **Accessible by default.** Real tables, ordered lists and buttons; keyboard focus on decisions; chart colours from the theme's palette with labels on the marks, so colour is never the only key; motion only when the person has not asked for less.
 - **The text form.** `toText(messages)` gives the answer as Markdown, for logs, email, notifications, an application without the renderer, and the agent's own history.
 
-- **A React layer.** For a TypeScript React app there is a thin component over the same element, `AgentCanvas` in `agent-canvas/react`, written without JSX or a build step. It takes `messages` (or a nested `answer`), a `theme`, `onChoice`, `settled`, `className`, `style` and a `ref`, and it renders the bare tag on a server, so importing it in Next.js is safe. Its types come from the JSDoc comments, and `<agent-canvas>` type-checks in JSX too. React stays an optional peer dependency, and the renderer stays one web component with no knowledge of React.
+- **A React layer.** For a TypeScript React app there is a thin component over the same element, `AgentCanvas` in `@agentfellows/canvas/react`, written without JSX or a build step. It takes `messages` (or a nested `answer`), a `theme`, `onChoice`, `settled`, `className`, `style` and a `ref`, and it renders the bare tag on a server, so importing it in Next.js is safe. Its types come from the JSDoc comments, and `<agent-canvas>` type-checks in JSX too. React stays an optional peer dependency, and the renderer stays one web component with no knowledge of React.
 
 The renderer never puts an agent's string into the page as markup: text is set as text, and the narrow Markdown is turned into elements by a small parser of its own.
 
@@ -199,7 +199,7 @@ The note is quoted with JSON's rules, so a quote mark or a line break inside it 
 - **The catalog ID.** Settled 2026-12-26: `https://agentfellows.dev/canvas/catalogs/results/v2/catalog.json`. A2UI catalog IDs are strings, by convention URIs, and this one is an address the project owns, so no one else can take it. It works as a name before anything is served there; later the site can serve the catalog file at that address for people and tools to read. Renderers never fetch it.
 - **Charts.** A small SVG drawer of our own for four kinds, or a subset of Vega-Lite's grammar?
 - **The renderer's base.** A2UI ships official web renderers (Lit, React, Angular). Can a custom catalog's blocks sit on `@a2ui/web_core`, or is a small renderer of our own simpler?
-- **The name.** agent-canvas is chosen; check it is free on GitHub, npm and crates.io before the repository is public.
+- **The name.** agent-canvas is chosen; check it is free on GitHub, npm and crates.io before the repository is public. The unscoped npm name `agent-canvas` belongs to an unrelated package, so the npm package is `@agentfellows/canvas`; the project, the repository, the element and the command stay agent-canvas.
 
 ## Steps
 

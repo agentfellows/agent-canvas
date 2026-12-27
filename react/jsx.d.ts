@@ -1,6 +1,6 @@
 // Lets `<agent-canvas>` type-check in a React app's JSX, when the element is
 // used directly rather than through the `AgentCanvas` component. Loaded by
-// importing "agent-canvas/react".
+// importing "@agentfellows/canvas/react".
 
 import type * as React from "react";
 import type { AgentCanvas as AgentCanvasElement } from "../renderer/canvas.js";

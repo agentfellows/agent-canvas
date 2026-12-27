@@ -15,7 +15,7 @@
 <h2>The show tool</h2>
 <p>The agent draws by calling one tool, <code>show</code>, with <code>{ "blocks": [...] }</code>. The kit gives the tool in the three shapes in common use. Each carries the catalog's schema and a short description:</p>
 <script type="text/x-code">
-import { anthropicShowTool, openaiShowTool, mcpShowTool, instructions } from "agent-canvas/kit";
+import { anthropicShowTool, openaiShowTool, mcpShowTool, instructions } from "@agentfellows/canvas/kit";
 
 anthropicShowTool();  // { name, description, input_schema }
 openaiShowTool();     // { type: "function", function: { name, description, parameters } }
