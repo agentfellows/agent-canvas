@@ -32,6 +32,18 @@
   "bin": {
     "agent-canvas": "bin/agent-canvas.js"
   },
+  "files": [
+    "renderer/*.js",
+    "renderer/blocks/",
+    "react/",
+    "kit/",
+    "catalog/",
+    "server/",
+    "bin/",
+    "types/",
+    "LICENSE",
+    "README.md"
+  ],
   "engines": {
     "node": ">=22"
   },
